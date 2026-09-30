@@ -36,6 +36,7 @@ jobs:
         run: |
           npm ci
           npm run lint
+          npx next typegen  # gera PageProps/RouteContext/LayoutProps (.next/types), que o tsc precisa
           npx tsc --noEmit
           npm test
 
