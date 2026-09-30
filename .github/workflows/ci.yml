@@ -1,0 +1,93 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - name: Backend
+        working-directory: backend
+        run: |
+          pip install -r requirements-dev.txt
+          pytest
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npx tsc --noEmit
+          npm test
+
+  images:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        service: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Registry em minúsculas (exigência do GHCR)
+        run: echo "REGISTRY=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.service }}
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/simulacoes-${{ matrix.service }}:${{ github.sha }}
+            ${{ env.REGISTRY }}/simulacoes-${{ matrix.service }}:latest
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  deploy:
+    needs: images
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v5
+      - name: Atualiza a stack no Portainer (arquivo do repo + TAG do commit, mantendo as demais variáveis)
+        env:
+          PORTAINER_URL: ${{ secrets.PORTAINER_URL }}
+          PORTAINER_API_KEY: ${{ secrets.PORTAINER_API_KEY }}
+          STACK_ID: ${{ secrets.PORTAINER_STACK_ID }}
+        run: |
+          set -euo pipefail
+          api="${PORTAINER_URL%/}/api"
+          stack=$(curl -fsS -H "X-API-Key: $PORTAINER_API_KEY" "$api/stacks/$STACK_ID")
+          endpoint=$(jq -r .EndpointId <<<"$stack")
+          jq -n --rawfile file deploy/docker-compose.yml --arg tag "$GITHUB_SHA" --argjson stack "$stack" \
+            '{stackFileContent: $file, prune: true, pullImage: true,
+              env: ([$stack.Env[] | select(.name != "TAG")] + [{name: "TAG", value: $tag}])}' |
+            curl -fsS -X PUT -H "X-API-Key: $PORTAINER_API_KEY" -H "Content-Type: application/json" \
+              --data @- "$api/stacks/$STACK_ID?endpointId=$endpoint" -o /dev/null
+          echo "Stack $STACK_ID atualizada para ${GITHUB_SHA::7}"

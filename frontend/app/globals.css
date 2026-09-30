@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+/* Papel de segurança: branco frio de cheque, tinta verde-escura, verde de cédula. */
+:root {
+  color-scheme: light dark; /* controles nativos (rádio, data, select) seguem o tema */
+  --paper: #f3f6f2;
+  --panel: #e7ede8;
+  --ink: #16211c;
+  --muted: #4d5c55;
+  --line: #bcd2c8;
+  --note: #1d5a4c;
+  --note-hover: #154438;
+  --note-soft: #dcebe4;
+  --warn: #8f5400;
+  --warn-soft: #f6ead6;
+  --alert: #b3261e;
+  --alert-soft: #fae6e3;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0f1714;
+    --panel: #16211c;
+    --ink: #e3eae6;
+    --muted: #9fb0a8;
+    --line: #2d403a;
+    --note: #6fc2a8;
+    --note-hover: #8fd3bd;
+    --note-soft: #183229;
+    --warn: #e9b35f;
+    --warn-soft: #2e2413;
+    --alert: #f2968c;
+    --alert-soft: #361917;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-note: var(--note);
+  --color-note-hover: var(--note-hover);
+  --color-note-soft: var(--note-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-alert: var(--alert);
+  --color-alert-soft: var(--alert-soft);
+  --font-sans: var(--font-archivo);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Largura expandida do Archivo: títulos e valores em dinheiro. */
+@utility font-wide {
+  font-variation-settings: "wdth" 125;
+}

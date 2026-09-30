@@ -1,0 +1,63 @@
+# Stack de produção para o Portainer. As imagens são geradas pelo GitHub Actions (.github/workflows/ci.yml), que
+# também atualiza a stack a cada push na main (arquivo + TAG = commit). Criação inicial: veja o README.
+x-backend: &backend
+  image: ${REGISTRY}/simulacoes-backend:${TAG:-latest}
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_started }
+  environment:
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?defina DJANGO_SECRET_KEY}
+    DJANGO_DEBUG: "false"
+    DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:?defina DJANGO_ALLOWED_HOSTS}
+    DATABASE_URL: postgres://simulacoes:${POSTGRES_PASSWORD}@postgres:5432/simulacoes
+    REDIS_URL: redis://redis:6379/0
+    INTERNAL_API_KEY: ${INTERNAL_API_KEY:?defina INTERNAL_API_KEY}
+    ENABLED_PARTNERS: ${ENABLED_PARTNERS:-v8}
+    V8_USE_FAKE: ${V8_USE_FAKE:-false}
+    V8_WEBHOOK_SECRET: ${V8_WEBHOOK_SECRET:?defina V8_WEBHOOK_SECRET}
+    V8_AUTH_URL: ${V8_AUTH_URL:-https://api.v8digital.com/oauth/token}
+    V8_API_BASE_URL: ${V8_API_BASE_URL:-https://bff.v8sistema.com}
+    V8_PROVIDER_UPPERCASE: ${V8_PROVIDER_UPPERCASE:-false}
+    PRESENCA_USE_FAKE: ${PRESENCA_USE_FAKE:-false}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: simulacoes
+      POSTGRES_USER: simulacoes
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U simulacoes"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  backend:
+    <<: *backend
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"  # público só por causa dos webhooks da V8 (/webhooks/...)
+
+  worker:
+    <<: *backend
+    command: celery -A config worker -l info
+
+  frontend:
+    image: ${REGISTRY}/simulacoes-frontend:${TAG:-latest}
+    restart: unless-stopped
+    depends_on: [backend]
+    environment:
+      BACKEND_URL: http://backend:8000
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+
+volumes:
+  pgdata:
