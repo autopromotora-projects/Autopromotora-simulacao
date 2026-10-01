@@ -81,14 +81,21 @@ jobs:
           PORTAINER_URL: ${{ secrets.PORTAINER_URL }}
           PORTAINER_API_KEY: ${{ secrets.PORTAINER_API_KEY }}
           STACK_ID: ${{ secrets.PORTAINER_STACK_ID }}
+          # Provisório: "true" aceita o certificado autoassinado do Portainer (sem verificar TLS).
+          PORTAINER_INSECURE: ${{ vars.PORTAINER_INSECURE }}
         run: |
           set -euo pipefail
           api="${PORTAINER_URL%/}/api"
-          stack=$(curl -fsS -H "X-API-Key: $PORTAINER_API_KEY" "$api/stacks/$STACK_ID")
+          tls=()
+          if [ "${PORTAINER_INSECURE:-}" = "true" ]; then
+            tls=(-k)
+            echo "::warning::PORTAINER_INSECURE=true: certificado do Portainer não verificado"
+          fi
+          stack=$(curl -fsS "${tls[@]}" -H "X-API-Key: $PORTAINER_API_KEY" "$api/stacks/$STACK_ID")
           endpoint=$(jq -r .EndpointId <<<"$stack")
           jq -n --rawfile file deploy/docker-compose.yml --arg tag "$GITHUB_SHA" --argjson stack "$stack" \
             '{stackFileContent: $file, prune: true, pullImage: true,
               env: ([$stack.Env[] | select(.name != "TAG")] + [{name: "TAG", value: $tag}])}' |
-            curl -fsS -X PUT -H "X-API-Key: $PORTAINER_API_KEY" -H "Content-Type: application/json" \
+            curl -fsS "${tls[@]}" -X PUT -H "X-API-Key: $PORTAINER_API_KEY" -H "Content-Type: application/json" \
               --data @- "$api/stacks/$STACK_ID?endpointId=$endpoint" -o /dev/null
           echo "Stack $STACK_ID atualizada para ${GITHUB_SHA::7}"

@@ -61,6 +61,8 @@ Configuração única:
    (`REGISTRY=ghcr.io/<dono em minúsculas>`, `TAG=latest`, senhas e chaves). Anote o id da stack (URL da página).
 3. No GitHub: **Settings → Environments → production** com os secrets `PORTAINER_URL`,
    `PORTAINER_API_KEY` (Portainer → My account → Access tokens) e `PORTAINER_STACK_ID`.
+   Portainer com certificado autoassinado: crie a variável (não secret) `PORTAINER_INSECURE=true` no mesmo
+   environment. É provisório: a chave da API trafega sem verificação de TLS; troque por um certificado válido.
 4. Registre os webhooks da V8 pelo console do container `backend`:
    `python manage.py partner_register_webhooks v8 --base-url https://<domínio-do-backend>`.
 
