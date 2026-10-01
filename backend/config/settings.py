@@ -88,6 +88,7 @@ CELERY_ACCEPT_CONTENT = ["json"]
 PARTNER_MODULES = {
     "v8": "integrations.v8",
     "presenca": "integrations.presenca",
+    "hubcredito": "integrations.hubcredito",
 }
 ENABLED_PARTNERS = env.list("ENABLED_PARTNERS", default=["v8"])
 

@@ -11,7 +11,7 @@ from core.errors import AppError
 from integrations.base import registry
 from integrations.base.errors import MESSAGES, ErrorCode, PartnerError
 from integrations.base.types import (
-    BalanceStatus, CltSimulationRequest, ConsultRequest, ConsultResult, PartnerCapabilities, WebhookEvent,
+    BalanceMode, BalanceStatus, CltSimulationRequest, ConsultRequest, ConsultResult, PartnerCapabilities, WebhookEvent,
 )
 
 from .models import MarginConsult, Simulation
@@ -79,6 +79,29 @@ def apply_consult_result(consult: MarginConsult, result: ConsultResult) -> bool:
         code = ErrorCode(result.error_code) if result.error_code in set(ErrorCode) else ErrorCode.UNKNOWN
         fields.update(error_code=code.value, error_message=MESSAGES[code])  # original fica no IntegrationLog
     return bool(MarginConsult.objects.filter(pk=consult.pk, status=MarginConsult.Status.PENDING).update(**fields))
+
+
+def refresh_consult(consult: MarginConsult) -> MarginConsult:
+    """Parceiro em POLLING: consulta o estado no parceiro a cada leitura de uma consulta pendente.
+    O frontend já faz polling da consulta, então não há task: cada GET avança o estado."""
+    if consult.status != MarginConsult.Status.PENDING or not consult.external_id:
+        return consult
+    adapter = _adapter(consult.partner)
+    if adapter.capabilities.balance_mode != BalanceMode.POLLING:
+        return consult
+    try:
+        result = adapter.get_consult_result(consult.external_id)
+    except PartnerError as exc:
+        if exc.code == ErrorCode.PARTNER_UNAVAILABLE:  # instabilidade: tenta de novo na próxima leitura
+            logger.warning("Falha ao acompanhar consulta de margem %s: %s", consult.pk, exc.original)
+            return consult
+        result = ConsultResult(BalanceStatus.FAIL, consult.external_id, error_code=exc.code)
+    if result.status == BalanceStatus.PENDING:
+        MarginConsult.objects.filter(pk=consult.pk).update(action_url=result.action_url or "")
+    else:
+        apply_consult_result(consult, result)
+    consult.refresh_from_db()
+    return consult
 
 
 class ConsultNotFound(LookupError):

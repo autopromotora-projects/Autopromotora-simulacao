@@ -74,6 +74,7 @@ def consult_data(c) -> dict:
         "status": c.status,
         "available_margin": _str(c.available_margin),
         "limits": c.limits,
+        "action_url": c.action_url or None,
         "error": {"code": c.error_code, "message": c.error_message} if c.error_code else None,
     }
 

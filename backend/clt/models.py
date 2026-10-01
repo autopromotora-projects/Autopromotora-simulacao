@@ -25,6 +25,7 @@ class MarginConsult(models.Model):
     limits = models.JSONField(null=True, blank=True)
     error_code = models.CharField(max_length=40, blank=True)
     error_message = models.TextField(blank=True)
+    action_url = models.URLField(max_length=500, blank=True)  # pendente: link que o cliente precisa abrir
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

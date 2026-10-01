@@ -142,6 +142,7 @@ class ConsultResult:
     limits: SimulationLimits | None = None
     error_code: str | None = None
     error_message: str | None = None
+    action_url: str | None = None  # pending: link que o cliente precisa abrir (ex.: aceite do termo no parceiro)
 
 
 @dataclass(frozen=True)

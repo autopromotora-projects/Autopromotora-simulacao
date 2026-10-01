@@ -53,11 +53,12 @@ function ConsultWaiting({ consultId, onSuccess, onBack }: {
 }) {
   const [phase, setPhase] = useState<Phase>({ kind: "waiting" });
   const [round, setRound] = useState(1);
+  const [actionUrl, setActionUrl] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     // A consulta na Dataprev pode levar alguns minutos: espera até 5 min.
-    pollUntil(() => api.getConsult(consultId), (c) => c.status !== "pending",
+    pollUntil(() => api.getConsult(consultId), (c) => { setActionUrl(c.action_url ?? null); return c.status !== "pending"; },
       { signal: controller.signal, initialDelayMs: 1000, timeoutMs: 300000 })
       .then((c) => (c.status === "success" ? onSuccess(c) : setPhase({ kind: "fail", consult: c })))
       .catch((e) => {
@@ -81,6 +82,13 @@ function ConsultWaiting({ consultId, onSuccess, onBack }: {
         {phase.kind === "timeout" && (
           <Notice tone="warn">
             A consulta está demorando mais que o normal. Você pode continuar aguardando ou voltar mais tarde.
+          </Notice>
+        )}
+        {actionUrl && phase.kind !== "fail" && (
+          <Notice tone="warn">
+            O cliente precisa aceitar o termo de autorização em{" "}
+            <a href={actionUrl} target="_blank" rel="noreferrer" className="font-medium underline">{actionUrl}</a>.
+            A consulta continua assim que o termo for aceito.
           </Notice>
         )}
       </div>

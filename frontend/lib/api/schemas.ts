@@ -73,6 +73,7 @@ export const consultSchema = z.object({
     value_min: nnum,
     value_max: nnum,
   }).nullable(),
+  action_url: z.string().nullish(),  // pendente: link que o cliente precisa abrir (ex.: aceite do termo)
   error: z.object({ code: z.string(), message: z.string() }).nullable(),
 });
 

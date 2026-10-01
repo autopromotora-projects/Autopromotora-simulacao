@@ -41,6 +41,8 @@ def run_consult_flow(adapter: CltAdapter, harness: CltContractHarness, outcome: 
     if adapter.capabilities.balance_mode == BalanceMode.SYNC:
         return started
     assert started.status == BalanceStatus.PENDING and started.external_id
+    if adapter.capabilities.balance_mode == BalanceMode.POLLING:
+        return adapter.get_consult_result(started.external_id)
     event, payload = harness.webhook(outcome, started.external_id, cpf)
     return adapter.parse_webhook(event, payload).consult
 
@@ -50,7 +52,7 @@ class CltAdapterContract:
     def test_capabilities(self, adapter):
         caps = adapter.capabilities
         assert "clt" in caps.products
-        assert caps.balance_mode in (BalanceMode.SYNC, BalanceMode.WEBHOOK)  # polling ainda não suportado no CLT
+        assert isinstance(caps.balance_mode, BalanceMode)
         assert all(p.slug == p.slug.lower() for p in caps.providers)
 
     def test_consult_success(self, adapter, harness):

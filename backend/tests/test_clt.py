@@ -159,7 +159,7 @@ def test_consult_webhook_flow_success(api, v8_fake, django_capture_on_commit_cal
     detail = api.get(f"/api/clt/consults/{response.json()['id']}/").json()
     assert detail == {
         "id": response.json()["id"], "partner": "v8", "provider": "qi", "cpf_masked": "529.***.***-25",
-        "status": "success", "available_margin": "350.00", "error": None,
+        "status": "success", "available_margin": "350.00", "error": None, "action_url": None,
         "limits": {"installments_min": 6, "installments_max": 24, "value_min": "800", "value_max": "25000"},
     }
     assert InboundWebhook.objects.get().status == "processed"

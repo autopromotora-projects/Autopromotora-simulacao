@@ -138,3 +138,7 @@ campo de `WebhookEvent` e adicione o handler a `PRODUCT_WEBHOOK_HANDLERS`.
 Implemente `CltAdapter` (termo + aceite + consulta de margem, tabelas, simulação, webhook), exponha
 `"clt": build_clt_adapter` em `adapters` e faça a classe de teste herdar `CltAdapterContract` com um harness
 (veja `tests/test_clt.py`). O `consultId` do parceiro é o `external_id` que liga o webhook à consulta.
+Sem webhook, use `BalanceMode.POLLING` e implemente `get_consult_result(external_id)`: não há task, cada
+`GET /api/clt/consults/<id>/` de uma consulta pendente chama o parceiro (o front já faz esse polling). Se o
+cliente precisar abrir um link (ex.: aceite do termo no parceiro), devolva-o em `ConsultResult.action_url`.
+Veja `integrations/hubcredito/clt_adapter.py`.

@@ -36,7 +36,7 @@ npm install
 npm run dev                               # terminal 3 — http://localhost:3000
 ```
 
-No modo fake, o login da V8 e da Presença aceita qualquer usuário; a senha `errada` é recusada.
+No modo fake, o login da V8, da Presença e da Hub de Crédito aceita qualquer usuário; a senha `errada` é recusada.
 
 CPFs para testar no modo fake:
 

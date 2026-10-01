@@ -14,7 +14,12 @@ class CltAdapter(ABC):
     @abstractmethod
     def start_consult(self, request: ConsultRequest) -> ConsultResult:
         """Gera o termo de consentimento, registra o aceite e inicia a consulta de margem.
-        WEBHOOK: devolve pending com external_id; o resultado chega por parse_webhook."""
+        WEBHOOK/POLLING: devolve pending com external_id; o resultado chega por parse_webhook ou
+        get_consult_result."""
+
+    def get_consult_result(self, external_id: str) -> ConsultResult:
+        """POLLING: estado atual da consulta. Chamado a cada leitura de uma consulta pendente."""
+        raise NotImplementedError
 
     @abstractmethod
     def list_fee_tables(self, provider: str | None) -> list[FeeTable]: ...

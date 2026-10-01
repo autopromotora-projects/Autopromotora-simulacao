@@ -25,7 +25,7 @@ def consult_create(request):
 
 @api_view(["GET"])
 def consult_detail(request, pk):
-    return Response(consult_data(get_object_or_404(MarginConsult, pk=pk)))
+    return Response(consult_data(services.refresh_consult(get_object_or_404(MarginConsult, pk=pk))))
 
 
 @api_view(["GET"])
