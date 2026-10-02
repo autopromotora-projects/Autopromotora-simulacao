@@ -81,7 +81,6 @@ def _ttl(token: dict) -> int:
 class HubCreditoConfig:
     api_base_url: str = "https://api.hubcredito.com.br/api"
     timeout: float = 60.0
-    use_fake: bool = False
 
     @classmethod
     def from_env(cls) -> "HubCreditoConfig":
@@ -89,7 +88,6 @@ class HubCreditoConfig:
         return cls(
             api_base_url=env("HUBCREDITO_API_BASE_URL", default=d.api_base_url).rstrip("/"),
             timeout=env.float("HUBCREDITO_TIMEOUT_SECONDS", default=d.timeout),
-            use_fake=env.bool("HUBCREDITO_USE_FAKE", default=False),
         )
 
 

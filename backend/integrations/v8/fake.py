@@ -1,4 +1,4 @@
-"""Modo fake da V8 (V8_USE_FAKE=true): fluxo completo sem rede, inclusive webhooks.
+"""V8 fake, só para os testes (registry.overrides["v8"] = PARTNER): fluxo completo sem rede, inclusive webhooks.
 
 O resultado é decidido pelo 1º dígito do CPF:
   FGTS: 9 -> falha: cliente não autorizou a instituição   8 -> falha: sem saldo
@@ -8,6 +8,7 @@ O webhook fake usa o payload no formato da V8 e passa pelo mesmo pipeline dos we
 """
 
 import uuid
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
@@ -19,8 +20,9 @@ from core.correlation import partner_session_for_login
 from integrations.base.errors import ErrorCode, PartnerError
 from integrations.base.types import BalanceResult, BalanceStatus, ConsultResult
 
-from . import mappers
+from . import PARTNER as V8_PARTNER, mappers
 from .auth import session_key
+from .client import V8Config
 from .clt_adapter import V8CltAdapter
 from .fgts_adapter import V8FgtsAdapter
 
@@ -79,7 +81,7 @@ class FakeV8FgtsAdapter(V8FgtsAdapter):
         from core.webhooks.tasks import deliver_webhook  # evita import circular no carregamento
 
         transaction.on_commit(lambda: deliver_webhook.apply_async(
-            args=["v8", "balance", webhook_payload(cpf, provider)], countdown=self.config.fake_webhook_delay))
+            args=["v8", "balance", webhook_payload(cpf, provider)], countdown=0))
         return BalanceResult(BalanceStatus.PENDING, cpf, provider)
 
     def get_balance_result(self, cpf, provider):
@@ -165,7 +167,7 @@ class FakeV8CltAdapter(V8CltAdapter):
 
         transaction.on_commit(lambda: deliver_webhook.apply_async(
             args=["v8", "clt-consult", consult_webhook_payload(consult_id, request.cpf)],
-            countdown=self.config.fake_webhook_delay))
+            countdown=0))
         return ConsultResult(BalanceStatus.PENDING, consult_id)
 
     def list_fee_tables(self, provider):
@@ -195,3 +197,7 @@ class FakeV8CltAdapter(V8CltAdapter):
             "disbursement_option": {"iof_amount": iof, "cet": _q(table.monthly_rate + Decimal("0.35")),
                                     "first_due_date": first_due.isoformat()},
         })
+
+
+PARTNER = replace(V8_PARTNER, adapters={"fgts": lambda: FakeV8FgtsAdapter(V8Config()), "clt": lambda: FakeV8CltAdapter(V8Config())},
+                  login=lambda username, password, **_: fake_login(username, password))

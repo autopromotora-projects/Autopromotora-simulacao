@@ -10,27 +10,17 @@ def _config():
 
 
 def build_fgts_adapter():
-    config = _config()
-    if config.use_fake:
-        from .fake import FakeV8FgtsAdapter
-
-        return FakeV8FgtsAdapter(config)
     from .client import V8Client
     from .fgts_adapter import V8FgtsAdapter
 
-    return V8FgtsAdapter(V8Client(config))
+    return V8FgtsAdapter(V8Client(_config()))
 
 
 def build_clt_adapter():
-    config = _config()
-    if config.use_fake:
-        from .fake import FakeV8CltAdapter
-
-        return FakeV8CltAdapter(config)
     from .client import V8Client
     from .clt_adapter import V8CltAdapter
 
-    return V8CltAdapter(V8Client(config))
+    return V8CltAdapter(V8Client(_config()))
 
 
 # Evento da nossa URL de webhook -> rota de registro na V8 (POST /user/webhook/<rota>).
@@ -42,14 +32,9 @@ def register_webhook(event: str, url: str) -> None:
 
 
 def login(username: str, password: str, client_id: str, audience: str) -> str:
-    config = _config()
-    if config.use_fake:
-        from .fake import fake_login
-
-        return fake_login(username, password)
     from .auth import V8Auth
 
-    return V8Auth(config).login(username, password, client_id, audience)
+    return V8Auth(_config()).login(username, password, client_id, audience)
 
 
 def logout() -> None:

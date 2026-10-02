@@ -6,12 +6,7 @@ from integrations.base.registry import PartnerInfo
 def _client():
     from .client import HubCreditoClient, HubCreditoConfig
 
-    config = HubCreditoConfig.from_env()
-    if config.use_fake:
-        from .fake import FakeHubCreditoClient
-
-        return FakeHubCreditoClient(config)
-    return HubCreditoClient(config)
+    return HubCreditoClient(HubCreditoConfig.from_env())
 
 
 def build_fgts_adapter():
@@ -27,12 +22,7 @@ def build_clt_adapter():
 
 
 def login(login: str, password: str) -> str:
-    client = _client()
-    if client.config.use_fake:
-        from .fake import fake_login
-
-        return fake_login(login, password)
-    return client.login(login, password)
+    return _client().login(login, password)
 
 
 def logout() -> None:

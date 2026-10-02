@@ -167,9 +167,8 @@ def test_expired_session_asks_login_again(respx_mock):
     assert exc.value.code == ErrorCode.PARTNER_AUTH_ERROR
 
 
-def test_api_flow_with_fake(api, settings, monkeypatch):
+def test_api_flow_with_fake(api, settings, presenca_fake):
     settings.ENABLED_PARTNERS = ["v8", "presenca"]
-    monkeypatch.setenv("PRESENCA_USE_FAKE", "true")
     [presenca] = [p for p in api.get("/api/partners/?product=clt").json() if p["slug"] == "presenca"]
     assert presenca["requires_login"] is True
     bad = api.post("/api/partners/presenca/login/", {"login": "u", "senha": "errada"}, content_type="application/json")

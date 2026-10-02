@@ -1,10 +1,11 @@
-"""Modo fake (PRESENCA_USE_FAKE=true): o adaptador real falando com um cliente em memória.
+"""Fake só para os testes (registry.overrides["presenca"] = PARTNER): o adaptador real falando com um cliente em memória.
 
 CPF que começa com 9 -> sem vínculo ativo (fail); com 7 -> Presença indisponível. Login: qualquer um; senha
 "errada" é recusada.
 """
 
 import uuid
+from dataclasses import replace
 from decimal import Decimal
 
 from integrations.base.errors import ErrorCode, PartnerError
@@ -13,7 +14,8 @@ from django.core.cache import cache
 
 from core.correlation import get_partner_session, partner_session_for_login
 
-from .client import SESSION_EXPIRED, error_from_response, session_key
+from . import PARTNER as PRESENCA_PARTNER
+from .client import SESSION_EXPIRED, PresencaConfig, error_from_response, session_key
 
 MONTHLY_RATE = Decimal("0.0452")
 PRAZOS = (6, 12, 18, 24, 36)
@@ -62,3 +64,12 @@ class FakePresencaClient:
         if path == "/v6/operacoes/simulacao/disponiveis":
             return offers(Decimal(str(json["proposta"]["valorParcela"])))
         raise PartnerError(ErrorCode.INVALID_REQUEST, original=f"fake: rota desconhecida {method} {path}")
+
+
+def _adapter():
+    from .clt_adapter import PresencaCltAdapter
+
+    return PresencaCltAdapter(FakePresencaClient(PresencaConfig()))
+
+
+PARTNER = replace(PRESENCA_PARTNER, adapters={"clt": _adapter}, login=fake_login)

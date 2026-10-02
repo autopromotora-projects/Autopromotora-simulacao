@@ -14,13 +14,10 @@ x-backend: &backend
     REDIS_URL: redis://redis:6379/0
     INTERNAL_API_KEY: ${INTERNAL_API_KEY:?defina INTERNAL_API_KEY}
     ENABLED_PARTNERS: ${ENABLED_PARTNERS:-v8}
-    V8_USE_FAKE: ${V8_USE_FAKE:-false}
     V8_WEBHOOK_SECRET: ${V8_WEBHOOK_SECRET:?defina V8_WEBHOOK_SECRET}
     V8_AUTH_URL: ${V8_AUTH_URL:-https://api.v8digital.com/oauth/token}
     V8_API_BASE_URL: ${V8_API_BASE_URL:-https://bff.v8sistema.com}
     V8_PROVIDER_UPPERCASE: ${V8_PROVIDER_UPPERCASE:-false}
-    PRESENCA_USE_FAKE: ${PRESENCA_USE_FAKE:-false}
-    HUBCREDITO_USE_FAKE: ${HUBCREDITO_USE_FAKE:-false}
 
 services:
   postgres:

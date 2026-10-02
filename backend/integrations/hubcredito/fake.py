@@ -1,4 +1,4 @@
-"""Modo fake (HUBCREDITO_USE_FAKE=true): o adaptador real falando com um cliente em memória.
+"""Fake só para os testes: o adaptador real falando com um cliente em memória.
 
 FGTS: CPF que começa com 9 -> sem adesão ao saque-aniversário (fail); 8 -> saldo insuficiente.
 CLT:  9 -> cliente não elegível (fail); 8 -> sem ofertas na simulação.  7 -> Hub indisponível.

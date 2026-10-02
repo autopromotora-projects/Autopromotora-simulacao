@@ -37,12 +37,19 @@ def v8_session():
 
 @pytest.fixture
 def v8_fake(monkeypatch):
-    monkeypatch.setenv("V8_USE_FAKE", "true")
-    monkeypatch.setenv("V8_FAKE_WEBHOOK_DELAY_SECONDS", "0")
+    from integrations.v8.fake import PARTNER
+
+    registry.overrides["v8"] = PARTNER
     monkeypatch.setenv("V8_WEBHOOK_SECRET", "s3cr3t")
 
 
 @pytest.fixture
+def presenca_fake():
+    from integrations.presenca.fake import PARTNER
+
+    registry.overrides["presenca"] = PARTNER
+
+
+@pytest.fixture
 def v8_secret(monkeypatch):
-    monkeypatch.setenv("V8_USE_FAKE", "false")
     monkeypatch.setenv("V8_WEBHOOK_SECRET", "s3cr3t")

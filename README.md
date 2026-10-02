@@ -15,14 +15,14 @@ navegador ──► frontend (Next.js) ──► /api/* BFF ──X-Internal-Api
 | [`backend/`](backend/) | Django 5.2, DRF, Celery + Redis, PostgreSQL, httpx | [backend/README.md](backend/README.md) · [Adicionar um parceiro](backend/docs/ADDING_A_PARTNER.md) |
 | [`frontend/`](frontend/) | Next.js 16, TypeScript, Tailwind, React Hook Form, Zod | [frontend/README.md](frontend/README.md) |
 
-## Rodando tudo localmente (modo fake, sem credenciais da V8)
+## Rodando tudo localmente
 
 Pré-requisitos: Python 3.12, Node 20+ e Docker. Depois do setup abaixo, `./dev.sh` sobe tudo de uma vez.
 
 ```bash
 # 1. Backend
 cd backend
-cp .env.example .env                      # V8_USE_FAKE=true; defina INTERNAL_API_KEY
+cp .env.example .env                      # defina INTERNAL_API_KEY
 docker compose up -d                      # Postgres + Redis (POSTGRES_PORT=5433 se a 5432 estiver ocupada)
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python manage.py migrate
@@ -36,16 +36,7 @@ npm install
 npm run dev                               # terminal 3 — http://localhost:3000
 ```
 
-No modo fake, o login da V8, da Presença e da Hub de Crédito aceita qualquer usuário; a senha `errada` é recusada.
-
-CPFs para testar no modo fake:
-
-| CPF | FGTS | CLT |
-|---|---|---|
-| `529.982.247-25` | sucesso (7 parcelas) | margem de R$ 350,00, de 6 a 24 parcelas |
-| `900.000.001-75` | cliente não autorizou a instituição no app FGTS | reprovado na análise de crédito |
-| `800.000.001-67` | saldo insuficiente | falha na consulta de margem |
-| `700.000.001-59` | parceiro indisponível | parceiro indisponível |
+O sistema sempre fala com os parceiros reais: entre com o seu login de cada parceiro na página.
 
 ## Deploy (GitHub Actions → Portainer)
 

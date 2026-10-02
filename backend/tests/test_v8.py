@@ -11,7 +11,7 @@ from integrations.v8.fgts_adapter import V8FgtsAdapter
 
 from .helpers import make_cpf
 
-CONFIG = V8Config(auth_url="https://auth.test/oauth/token", api_base_url="https://api.test", fake_webhook_delay=0)
+CONFIG = V8Config(auth_url="https://auth.test/oauth/token", api_base_url="https://api.test")
 API = CONFIG.api_base_url
 CPF = make_cpf("529982247")
 TOKEN = {"access_token": "tok-1", "token_type": "Bearer", "expires_in": 86400, "scope": "offline_access"}
@@ -187,9 +187,8 @@ def test_without_session_asks_login():
     assert exc.value.code == ErrorCode.PARTNER_AUTH_ERROR and "expirada" in exc.value.message
 
 
-def test_api_login_shares_session_between_partners(api, v8_fake, settings, monkeypatch):
+def test_api_login_shares_session_between_partners(api, v8_fake, settings, presenca_fake):
     settings.ENABLED_PARTNERS = ["v8", "presenca"]
-    monkeypatch.setenv("PRESENCA_USE_FAKE", "true")
     assert all(p["requires_login"] for p in api.get("/api/partners/?product=clt").json())
     [v8] = [p for p in api.get("/api/partners/?product=clt").json() if p["slug"] == "v8"]
     assert [f["name"] for f in v8["login_fields"]] == ["client_id", "audience"]

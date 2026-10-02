@@ -80,7 +80,6 @@ class PresencaConfig:
     # VERIFICAR COM PRESENÇA: a collection usa "superuser" no header tenant-id do aceite do termo.
     tenant_id: str = "superuser"
     timeout: float = 30.0
-    use_fake: bool = False
 
     @classmethod
     def from_env(cls) -> "PresencaConfig":
@@ -89,7 +88,6 @@ class PresencaConfig:
             api_base_url=env("PRESENCA_API_BASE_URL", default=d.api_base_url).rstrip("/"),
             tenant_id=env("PRESENCA_TENANT_ID", default=d.tenant_id),
             timeout=env.float("PRESENCA_TIMEOUT_SECONDS", default=d.timeout),
-            use_fake=env.bool("PRESENCA_USE_FAKE", default=False),
         )
 
 

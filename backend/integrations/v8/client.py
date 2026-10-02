@@ -24,9 +24,7 @@ class V8Config:
     api_base_url: str = "https://bff.v8sistema.com"
     timeout: float = 30.0
     webhook_secret: str = ""
-    use_fake: bool = False
     provider_uppercase: bool = False
-    fake_webhook_delay: int = 3
 
     @classmethod
     def from_env(cls) -> "V8Config":
@@ -36,9 +34,7 @@ class V8Config:
             api_base_url=env("V8_API_BASE_URL", default=d.api_base_url).rstrip("/"),
             timeout=env.float("V8_TIMEOUT_SECONDS", default=d.timeout),
             webhook_secret=env("V8_WEBHOOK_SECRET", default=""),
-            use_fake=env.bool("V8_USE_FAKE", default=False),
             provider_uppercase=env.bool("V8_PROVIDER_UPPERCASE", default=False),
-            fake_webhook_delay=env.int("V8_FAKE_WEBHOOK_DELAY_SECONDS", default=d.fake_webhook_delay),
         )
 
 

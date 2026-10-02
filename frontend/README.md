@@ -24,25 +24,6 @@ npm run build && npm start
 | `BACKEND_URL` | URL do Django, ex.: `http://localhost:8000` |
 | `INTERNAL_API_KEY` | igual ao `INTERNAL_API_KEY` do backend; enviada no header `X-Internal-Api-Key` |
 
-### Testando com o backend em modo fake
-
-No backend (veja `../backend/README.md`), com `V8_USE_FAKE=true`:
-
-```bash
-docker compose up -d && .venv/bin/python manage.py migrate
-.venv/bin/python manage.py runserver                 # porta 8000
-.venv/bin/celery -A config worker -l info            # entrega o webhook fake (~3s)
-```
-
-No modo fake, o resultado da consulta depende do 1º dígito do CPF:
-
-| CPF | Resultado |
-|---|---|
-| `529.982.247-25` | sucesso com 7 parcelas |
-| `900.000.001-75` | falha `CLIENT_NOT_AUTHORIZED`: mostra o passo a passo do app FGTS |
-| `800.000.001-67` | falha `INSUFFICIENT_BALANCE` |
-| `700.000.001-59` | falha `PARTNER_UNAVAILABLE` |
-
 ## Como funciona
 
 - **BFF** (`app/api/[...path]/route.ts`): repassa ao Django somente as rotas do contrato (allowlist) e

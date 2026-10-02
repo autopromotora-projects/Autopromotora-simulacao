@@ -7,12 +7,12 @@ CLT** via V8 Digital. A arquitetura comporta novos parceiros (bancos) e produtos
 ## Setup
 
 ```bash
-cp .env.example .env                 # V8_USE_FAKE=true já vem ligado
+cp .env.example .env
 docker compose up -d                 # Postgres 16 + Redis 7 (POSTGRES_PORT=5433 se a 5432 estiver ocupada)
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py runserver                 # API
-.venv/bin/celery -A config worker -l info            # webhooks, polling e webhooks fake
+.venv/bin/celery -A config worker -l info            # webhooks e polling
 ```
 
 Testes (SQLite em memória, nenhuma chamada real a parceiro):
@@ -32,20 +32,13 @@ Todas estão em `.env.example`. Segredos ficam **somente** no `.env`.
 | `INTERNAL_API_KEY` | exigida no header `X-Internal-Api-Key` em toda rota `/api/` |
 | `ENABLED_PARTNERS` | parceiros habilitados, separados por vírgula (`v8`) |
 | `BALANCE_POLLING_*` | backoff do polling para parceiros sem webhook |
-| `V8_*` | opções da V8, com prefixo por parceiro (`V8_AUTH_URL`, `V8_API_BASE_URL`, `V8_WEBHOOK_SECRET`, `V8_USE_FAKE`, `V8_PROVIDER_UPPERCASE`…). Não há credencial da V8 no `.env`: cada usuário digita e-mail, senha, client ID e audience na página, e os comandos `partner_check_auth` e `partner_register_webhooks` pedem os mesmos dados no terminal |
+| `V8_*` | opções da V8, com prefixo por parceiro (`V8_AUTH_URL`, `V8_API_BASE_URL`, `V8_WEBHOOK_SECRET`, `V8_PROVIDER_UPPERCASE`…). Não há credencial da V8 no `.env`: cada usuário digita e-mail, senha, client ID e audience na página, e os comandos `partner_check_auth` e `partner_register_webhooks` pedem os mesmos dados no terminal |
 
-## Modo fake
+## Fakes nos testes
 
-`V8_USE_FAKE=true` simula o fluxo inteiro sem rede: saldo/margem, tabelas, simulação e o **webhook**. O
-webhook fake é entregue pelo worker após `V8_FAKE_WEBHOOK_DELAY_SECONDS` e percorre o mesmo pipeline dos
-webhooks reais (IntegrationLog → inbox → task → adaptador → domínio). O resultado depende do 1º dígito do CPF:
-
-| 1º dígito | FGTS | CLT |
-|---|---|---|
-| `9` (ex.: `900.000.001-75`) | falha `CLIENT_NOT_AUTHORIZED` | reprovado: `CREDIT_REJECTED` |
-| `8` (ex.: `800.000.001-67`) | falha `INSUFFICIENT_BALANCE` | consulta de margem `FAILED`: `UNKNOWN` |
-| `7` (ex.: `700.000.001-59`) | `PARTNER_UNAVAILABLE` ao iniciar | `PARTNER_UNAVAILABLE` ao iniciar |
-| outros (ex.: `529.982.247-25`) | sucesso com 7 parcelas | margem R$ 350,00, de 6 a 24 parcelas |
+Não há modo fake fora dos testes: o sistema sempre fala com o parceiro real. Os `fake.py` de cada parceiro
+simulam o fluxo sem rede (inclusive o webhook, pelo mesmo pipeline dos reais) e os testes os injetam com
+`registry.overrides[slug] = fake.PARTNER` (fixtures `v8_fake` e `presenca_fake`).
 
 ## Webhooks em desenvolvimento (ngrok)
 

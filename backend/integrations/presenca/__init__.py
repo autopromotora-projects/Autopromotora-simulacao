@@ -12,25 +12,15 @@ def _config():
 def build_clt_adapter():
     from .clt_adapter import PresencaCltAdapter
 
-    config = _config()
-    if config.use_fake:
-        from .fake import FakePresencaClient
-
-        return PresencaCltAdapter(FakePresencaClient(config))
     from .client import PresencaClient
 
-    return PresencaCltAdapter(PresencaClient(config))
+    return PresencaCltAdapter(PresencaClient(_config()))
 
 
 def login(login: str, password: str) -> str:
-    config = _config()
-    if config.use_fake:
-        from .fake import fake_login
-
-        return fake_login(login, password)
     from .client import PresencaClient
 
-    return PresencaClient(config).login(login, password)
+    return PresencaClient(_config()).login(login, password)
 
 
 def logout() -> None:

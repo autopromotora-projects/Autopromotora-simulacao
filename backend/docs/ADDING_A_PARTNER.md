@@ -12,7 +12,7 @@ integrations/acme/
   mappers.py        # parceiro <-> tipos normalizados; erros -> ErrorCode
   webhooks.py       # parse dos webhooks (se houver)
   fgts_adapter.py   # AcmeFgtsAdapter(FgtsAdapter)
-  fake.py           # modo fake
+  fake.py           # fake para os testes
 ```
 
 `integrations/v8/` é a implementação de referência: copie a estrutura dela.
@@ -49,9 +49,11 @@ Converta status HTTP e códigos/mensagens do parceiro para `ErrorCode`: `PARTNER
 `PARTNER_UNAVAILABLE`, `CLIENT_NOT_AUTHORIZED`, `INSUFFICIENT_BALANCE`, `INVALID_REQUEST` ou `UNKNOWN`.
 Veja `integrations/v8/mappers.py` (`error_from_response`, `code_from_message`).
 
-## 4. Modo fake (`fake.py`)
+## 4. Fake para os testes (`fake.py`)
 
-Crie `ACME_USE_FAKE=true` com resultado determinístico. Se o parceiro usa webhook, entregue o webhook fake
+Crie um fake com resultado determinístico e exponha `PARTNER` (o `PartnerInfo` real com os adaptadores
+fake, via `dataclasses.replace`); os testes o injetam com `registry.overrides["acme"] = PARTNER`. Não há
+chave no `.env` para ligar o fake. Se o parceiro usa webhook, entregue o webhook fake
 com `core.webhooks.tasks.deliver_webhook.apply_async(args=["acme", "<evento>", payload], countdown=...)`
 dentro de `transaction.on_commit`, para que ele percorra o pipeline real.
 
@@ -62,14 +64,9 @@ dentro de `transaction.on_commit`, para que ele percorra o pipeline real.
 from integrations.base.registry import PartnerInfo
 
 def build_fgts_adapter():
-    from .client import AcmeConfig
-    config = AcmeConfig.from_env()
-    if config.use_fake:
-        from .fake import FakeAcmeFgtsAdapter
-        return FakeAcmeFgtsAdapter(config)
-    from .client import AcmeClient
+    from .client import AcmeClient, AcmeConfig
     from .fgts_adapter import AcmeFgtsAdapter
-    return AcmeFgtsAdapter(AcmeClient(config))
+    return AcmeFgtsAdapter(AcmeClient(AcmeConfig.from_env()))
 
 PARTNER = PartnerInfo(
     slug="acme",
@@ -99,7 +96,7 @@ Veja `integrations/presenca/client.py`.
 
 ## 6. Variáveis de ambiente
 
-Use o prefixo do parceiro (`ACME_API_BASE_URL`, `ACME_CLIENT_ID`, `ACME_CLIENT_SECRET`, `ACME_USE_FAKE`,
+Use o prefixo do parceiro (`ACME_API_BASE_URL`, `ACME_CLIENT_ID`, `ACME_CLIENT_SECRET`,
 `ACME_WEBHOOK_SECRET`…) e documente-as no `.env.example`. Se o token for cacheado, use uma chave de cache
 própria (`partner:acme:access_token`).
 
