@@ -2,7 +2,11 @@ from rest_framework import serializers
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
+from core.errors import AppError
+from core.models import PartnerLoginFields
 from integrations.base import registry
+
+LOGIN_FIELDS_REQUIRED = "LOGIN_FIELDS_REQUIRED"
 
 
 @api_view(["GET"])
@@ -37,11 +41,18 @@ def partner_login(request, slug):
     partner = registry.get_partner(slug)
     if partner.login is None:
         raise registry.PartnerNotAvailable()
-    fields = {name: serializers.CharField(max_length=256) for name in partner.login_fields}
+    fields = {name: serializers.CharField(max_length=256, required=False) for name in partner.login_fields}
     data = type("PartnerLoginSerializer", (LoginSerializer,), fields)(data=request.data)
     data.is_valid(raise_exception=True)
     login, senha = data.validated_data.pop("login"), data.validated_data.pop("senha")
-    return Response({"session": partner.login(login, senha, **data.validated_data)})
+    saved = PartnerLoginFields.objects.filter(partner=slug, username=login).first()
+    extra = {**(saved.fields if saved else {}), **data.validated_data}
+    if set(partner.login_fields) - set(extra):
+        raise AppError("Primeiro acesso: preencha também os campos abaixo.", code=LOGIN_FIELDS_REQUIRED, http_status=400)
+    session = partner.login(login, senha, **extra)
+    if partner.login_fields:  # só depois do login aceito: nos próximos basta login e senha
+        PartnerLoginFields.objects.update_or_create(partner=slug, username=login, defaults={"fields": extra})
+    return Response({"session": session})
 
 
 @api_view(["POST"])

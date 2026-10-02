@@ -1,14 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { api, ApiError } from "@/lib/api/client";
+import { api, ApiError, AUTH_ERROR } from "@/lib/api/client";
 import type { Partner } from "@/lib/api/schemas";
 import { Button, ErrorAlert, inputClass, labelClass } from "./ui";
 
-/** Login do usuário no parceiro. A senha vai só para o backend, que guarda o token e devolve uma sessão. */
+/** Login do usuário no parceiro. A senha vai só para o backend, que guarda o token e devolve uma sessão.
+ * Os campos extras (ex.: Client ID da V8) só aparecem no primeiro acesso: o backend grava após o login aceito.
+ * Depois de um erro de login eles aparecem opcionais, para corrigir um valor salvo errado. */
 export function PartnerLoginStep({ partner, onLogin }: { partner: Partner; onLogin: () => void }) {
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
+  const extraRequired = error?.code === "LOGIN_FIELDS_REQUIRED";
+  const showExtra = extraRequired || error?.code === AUTH_ERROR;
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -16,7 +20,7 @@ export function PartnerLoginStep({ partner, onLogin }: { partner: Partner; onLog
     setBusy(true);
     setError(null);
     try {
-      await api.partnerLogin(partner.slug, Object.fromEntries([...data].map(([k, v]) => [k, String(v)])));
+      await api.partnerLogin(partner.slug, Object.fromEntries([...data].map(([k, v]) => [k, String(v)]).filter(([, v]) => v)));
       onLogin();
     } catch (err) {
       setError(err instanceof ApiError ? err : new ApiError("UNKNOWN", "Ocorreu um erro inesperado. Tente novamente."));
@@ -36,10 +40,10 @@ export function PartnerLoginStep({ partner, onLogin }: { partner: Partner; onLog
         <label htmlFor="partner-senha" className={labelClass}>Senha</label>
         <input id="partner-senha" name="senha" type="password" required autoComplete="current-password" className={inputClass} />
       </div>
-      {partner.login_fields.map((f) => (
+      {showExtra && partner.login_fields.map((f) => (
         <div key={f.name}>
           <label htmlFor={`partner-${f.name}`} className={labelClass}>{f.label}</label>
-          <input id={`partner-${f.name}`} name={f.name} required autoComplete="off" className={inputClass} />
+          <input id={`partner-${f.name}`} name={f.name} required={extraRequired} autoComplete="off" className={inputClass} />
         </div>
       ))}
       {error && <ErrorAlert message={error.message} />}

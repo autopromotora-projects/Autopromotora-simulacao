@@ -61,3 +61,21 @@ class InboundWebhook(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["partner", "idempotency_key"], name="uniq_inbound_webhook"),
         ]
+
+
+class PartnerLoginFields(models.Model):
+    """Campos extras do login (ex.: client_id/audience da V8) de cada usuário do parceiro.
+
+    Gravados só depois de um login aceito pelo parceiro; nos próximos o usuário digita apenas login e senha.
+    A senha nunca é gravada.
+    """
+
+    partner = models.CharField(max_length=32)
+    username = models.CharField(max_length=128)
+    fields = models.JSONField(default=dict)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["partner", "username"], name="uniq_partner_login_fields"),
+        ]

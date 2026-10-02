@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from core.models import IntegrationLog
+from core.models import IntegrationLog, PartnerLoginFields
 from integrations.base.contract_tests import FgtsAdapterContract
 from integrations.base.errors import ErrorCode, PartnerError
 from integrations.v8 import mappers
@@ -194,11 +194,15 @@ def test_api_login_shares_session_between_partners(api, v8_fake, settings, monke
     [v8] = [p for p in api.get("/api/partners/?product=clt").json() if p["slug"] == "v8"]
     assert [f["name"] for f in v8["login_fields"]] == ["client_id", "audience"]
     missing = api.post("/api/partners/v8/login/", {"login": "u", "senha": "x"}, content_type="application/json")
-    assert missing.status_code == 400
+    assert missing.status_code == 400 and missing.json()["error"]["code"] == "LOGIN_FIELDS_REQUIRED"
     creds = {"login": "u", "client_id": "cid", "audience": "aud"}
     bad = api.post("/api/partners/v8/login/", {**creds, "senha": "errada"}, content_type="application/json")
     assert bad.status_code == 502 and bad.json()["error"]["code"] == "PARTNER_AUTH_ERROR"
-    session = api.post("/api/partners/v8/login/", {**creds, "senha": "x"}, content_type="application/json").json()["session"]
+    assert not PartnerLoginFields.objects.exists()  # login recusado não grava nada
+    api.post("/api/partners/v8/login/", {**creds, "senha": "x"}, content_type="application/json")
+    assert PartnerLoginFields.objects.get(username="u").fields == {"client_id": "cid", "audience": "aud"}
+    # próximos logins: só login e senha
+    session = api.post("/api/partners/v8/login/", {"login": "u", "senha": "x"}, content_type="application/json").json()["session"]
     api.defaults["HTTP_X_PARTNER_SESSION"] = session
     again = api.post("/api/partners/presenca/login/", {"login": "u", "senha": "x"}, content_type="application/json")
     assert again.json()["session"] == session

@@ -7,7 +7,7 @@ import { isLoggedIn, setPartnerSession } from "@/lib/api/client";
 import { server, url } from "./msw";
 
 describe("login do parceiro na página", () => {
-  it("FGTS da V8 pede as credenciais e reaproveita a sessão já aberta em outro parceiro", async () => {
+  it("FGTS da V8 pede login e senha, os campos extras só no primeiro acesso, e reaproveita a sessão já aberta em outro parceiro", async () => {
     sessionStorage.clear();
     setPartnerSession("sess-1", "presenca");
     let loginHeader: string | null = null;
@@ -21,6 +21,9 @@ describe("login do parceiro na página", () => {
       http.post(url("partners/v8/login"), async ({ request }) => {
         loginHeader = request.headers.get("X-Partner-Session");
         loginBody = await request.json();
+        if (!(loginBody as Record<string, string>).client_id) {
+          return HttpResponse.json({ error: { code: "LOGIN_FIELDS_REQUIRED", message: "Primeiro acesso" } }, { status: 400 });
+        }
         return HttpResponse.json({ session: "sess-1" });
       }),
     );
@@ -29,7 +32,9 @@ describe("login do parceiro na página", () => {
 
     await user.type(await screen.findByLabelText("Login"), "corretor@x.com");
     await user.type(screen.getByLabelText("Senha"), "certa");
-    await user.type(screen.getByLabelText("Client ID"), "cid");
+    expect(screen.queryByLabelText("Client ID")).not.toBeInTheDocument();  // primeiro só login e senha
+    await user.click(screen.getByRole("button", { name: "Entrar" }));
+    await user.type(await screen.findByLabelText("Client ID"), "cid");
     await user.type(screen.getByLabelText("Audience"), "aud");
     await user.click(screen.getByRole("button", { name: "Entrar" }));
 
