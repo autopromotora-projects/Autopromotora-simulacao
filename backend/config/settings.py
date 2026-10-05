@@ -89,6 +89,7 @@ PARTNER_MODULES = {
     "v8": "integrations.v8",
     "presenca": "integrations.presenca",
     "hubcredito": "integrations.hubcredito",
+    "unno": "integrations.unno",
 }
 ENABLED_PARTNERS = env.list("ENABLED_PARTNERS", default=["v8"])
 
