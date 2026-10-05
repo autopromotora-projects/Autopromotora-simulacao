@@ -33,11 +33,11 @@ export function PartnerLoginStep({ partner, onLogin }: { partner: Partner; onLog
     <form onSubmit={submit} className="space-y-5">
       <p className="text-muted">Entre com seu usuário da {partner.name} para continuar.</p>
       <div>
-        <label htmlFor="partner-login" className={labelClass}>Login</label>
+        <label htmlFor="partner-login" className={labelClass}>{partner.login_labels.login}</label>
         <input id="partner-login" name="login" required autoComplete="username" className={inputClass} />
       </div>
       <div>
-        <label htmlFor="partner-senha" className={labelClass}>Senha</label>
+        <label htmlFor="partner-senha" className={labelClass}>{partner.login_labels.senha}</label>
         <input id="partner-senha" name="senha" type="password" required autoComplete="current-password" className={inputClass} />
       </div>
       {showExtra && partner.login_fields.map((f) => (

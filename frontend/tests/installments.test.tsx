@@ -27,7 +27,7 @@ describe("toggleInstallment", () => {
 });
 
 const partner: Partner = {
-  slug: "p1", name: "Parceiro", providers: [{ slug: "x", name: "Banco X" }], requires_login: false, login_fields: [],
+  slug: "p1", name: "Parceiro", providers: [{ slug: "x", name: "Banco X" }], requires_login: false, login_fields: [], login_labels: { login: "Login", senha: "Senha" },
   capabilities: { balance_mode: "webhook", requires_fee_table: true, min_installments: 2, max_installments: 10 },
 };
 const query: BalanceQuery = {

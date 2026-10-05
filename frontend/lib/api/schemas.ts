@@ -12,6 +12,7 @@ export const partnerSchema = z.object({
   providers: z.array(z.object({ slug: z.string(), name: z.string() })),
   requires_login: z.boolean().default(false),
   login_fields: z.array(z.object({ name: z.string(), label: z.string() })).default([]),  // além de login/senha
+  login_labels: z.object({ login: z.string(), senha: z.string() }).default({ login: "Login", senha: "Senha" }),
   capabilities: z.object({
     balance_mode: balanceModeSchema,
     requires_fee_table: z.boolean(),

@@ -294,3 +294,10 @@ def test_clt_api_polls_on_read(api, settings, respx_mock, monkeypatch):
     assert api.get(f"/api/clt/consults/{cid}/").json()["status"] == "pending"  # 503: tenta de novo depois
     done = api.get(f"/api/clt/consults/{cid}/").json()
     assert done["status"] == "success" and Decimal(done["available_margin"]) == 480
+
+
+def test_api_exposes_login_labels(api, settings):
+    settings.ENABLED_PARTNERS = ["v8", "unno"]
+    labels = {p["slug"]: p["login_labels"] for p in api.get("/api/partners/?product=fgts").json()}
+    assert labels == {"v8": {"login": "Login", "senha": "Senha"},
+                      "unno": {"login": "Client ID", "senha": "Client Secret"}}

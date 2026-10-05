@@ -27,6 +27,7 @@ class PartnerInfo:
     login: Callable[..., str] | None = None
     # Campos extras do login, além de login/senha: nome -> rótulo. Vão para login() como argumentos nomeados.
     login_fields: dict[str, str] = field(default_factory=dict)
+    login_labels: tuple[str, str] = ("Login", "Senha")  # rótulos dos campos login e senha na página
     logout: Callable[[], None] | None = None  # encerra a sessão do header X-Partner-Session
 
 

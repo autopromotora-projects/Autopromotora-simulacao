@@ -35,8 +35,9 @@ PARTNER = PartnerInfo(
     slug="unno",
     name="Unno",
     adapters={"fgts": build_fgts_adapter, "clt": build_clt_adapter},
-    # login = client_id, senha = client_secret (api-key do portal Unno, scopes proposals:write e users:read).
+    # api-key do portal Unno (Configurações > Integrações > API keys), scopes proposals:write e users:read.
     login=login,
+    login_labels=("Client ID", "Client Secret"),
     login_fields={"operator_cpf": "CPF do operador no Unno"},
     logout=logout,
 )

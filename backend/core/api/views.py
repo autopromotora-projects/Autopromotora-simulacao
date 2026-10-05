@@ -21,6 +21,7 @@ def partners(request):
             "providers": [{"slug": p.slug, "name": p.name} for p in caps.providers],
             "requires_login": partner.login is not None,
             "login_fields": [{"name": k, "label": v} for k, v in partner.login_fields.items()],
+            "login_labels": {"login": partner.login_labels[0], "senha": partner.login_labels[1]},
             "capabilities": {
                 "balance_mode": caps.balance_mode.value,
                 "requires_fee_table": caps.requires_fee_table,

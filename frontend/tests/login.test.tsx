@@ -47,4 +47,16 @@ describe("login do parceiro na página", () => {
     expect(isLoggedIn("v8")).toBe(false);
     expect(isLoggedIn("presenca")).toBe(true);
   });
+
+  it("usa os rótulos de login e senha do parceiro", async () => {
+    sessionStorage.clear();
+    server.use(http.get(url("partners"), () => HttpResponse.json([{
+      slug: "unno", name: "Unno", providers: [], requires_login: true,
+      login_labels: { login: "Client ID", senha: "Client Secret" },
+      capabilities: { balance_mode: "polling", requires_fee_table: false, min_installments: 1, max_installments: 10 },
+    }])));
+    render(<QueryStep partner="unno" onSubmit={async () => {}} />);
+    expect(await screen.findByLabelText("Client ID")).toBeInTheDocument();
+    expect(screen.getByLabelText("Client Secret")).toHaveAttribute("type", "password");
+  });
 });
