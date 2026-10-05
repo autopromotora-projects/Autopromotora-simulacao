@@ -91,7 +91,7 @@ PARTNER_MODULES = {
     "hubcredito": "integrations.hubcredito",
     "unno": "integrations.unno",
 }
-ENABLED_PARTNERS = env.list("ENABLED_PARTNERS", default=["v8"])
+ENABLED_PARTNERS = [s.strip() for s in env.list("ENABLED_PARTNERS", default=["v8"]) if s.strip()]  # "v8, unno" também vale
 
 # Handler de domínio que recebe os eventos de webhook normalizados de cada produto.
 PRODUCT_WEBHOOK_HANDLERS = {
