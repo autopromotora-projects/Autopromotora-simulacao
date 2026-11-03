@@ -91,11 +91,11 @@ jobs:
             tls=(-k)
             echo "::warning::PORTAINER_INSECURE=true: certificado do Portainer não verificado"
           fi
-          stack=$(curl -fsS "${tls[@]}" -H "X-API-Key: $PORTAINER_API_KEY" "$api/stacks/$STACK_ID")
+          stack=$(curl --fail-with-body -sS "${tls[@]}" -H "X-API-Key: $PORTAINER_API_KEY" "$api/stacks/$STACK_ID") || { echo "$stack"; exit 1; }
           endpoint=$(jq -r .EndpointId <<<"$stack")
           jq -n --rawfile file deploy/docker-compose.yml --arg tag "$GITHUB_SHA" --argjson stack "$stack" \
             '{stackFileContent: $file, prune: true, pullImage: true,
               env: ([$stack.Env[] | select(.name != "TAG")] + [{name: "TAG", value: $tag}])}' |
-            curl -fsS "${tls[@]}" -X PUT -H "X-API-Key: $PORTAINER_API_KEY" -H "Content-Type: application/json" \
-              --data @- "$api/stacks/$STACK_ID?endpointId=$endpoint" -o /dev/null
+            curl --fail-with-body -sS "${tls[@]}" -X PUT -H "X-API-Key: $PORTAINER_API_KEY" -H "Content-Type: application/json" \
+              --data @- "$api/stacks/$STACK_ID?endpointId=$endpoint" -o resp.json || { cat resp.json; exit 1; }
           echo "Stack $STACK_ID atualizada para ${GITHUB_SHA::7}"
