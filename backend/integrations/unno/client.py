@@ -1,6 +1,6 @@
 """Cliente HTTP do Unno: sessão do usuário (token + operador em cache), IntegrationLog e erros normalizados.
 
-As credenciais são digitadas pelo usuário na página: login() troca client_id/client_secret pelo token, busca o
+As credenciais vêm do .env (registry.env_login): login() troca client_id/client_secret pelo token, busca o
 user_uuid do operador pelo CPF (obrigatório na abertura das solicitações desde 05/10/2026), guarda os dois no
 cache e devolve só um id de sessão opaco. O client_secret nunca é gravado.
 Erros vêm no envelope {"error": {"code", "message", "correlation_id", "details"}}; o `code` é o contrato.
@@ -44,11 +44,6 @@ _CODES = {
 
 def session_key(session: str) -> str:
     return f"partner:unno:session:{session}"
-
-
-def logout() -> None:
-    if session := get_partner_session():
-        cache.delete(session_key(session))
 
 
 def error_from_response(status: int, body) -> PartnerError:

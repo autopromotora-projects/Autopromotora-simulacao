@@ -23,16 +23,9 @@ def login(login: str, password: str) -> str:
     return PresencaClient(_config()).login(login, password)
 
 
-def logout() -> None:
-    from .client import logout as end_session
-
-    end_session()
-
-
 PARTNER = PartnerInfo(
     slug="presenca",
     name="Presença Bank",
     adapters={"clt": build_clt_adapter},
-    login=login,  # credenciais digitadas pelo usuário (página ou terminal); nada fixo no .env
-    logout=logout,
+    login=login,  # credenciais no .env: PRESENCA_LOGIN e PRESENCA_PASSWORD
 )

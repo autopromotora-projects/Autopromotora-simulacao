@@ -37,12 +37,6 @@ def login(username: str, password: str, client_id: str, audience: str) -> str:
     return V8Auth(_config()).login(username, password, client_id, audience)
 
 
-def logout() -> None:
-    from .auth import logout as end_session
-
-    end_session()
-
-
 PARTNER = PartnerInfo(
     slug="v8",
     name="V8 Digital",
@@ -50,7 +44,6 @@ PARTNER = PartnerInfo(
     webhook_secret=lambda: _config().webhook_secret,
     webhook_events={"balance": "fgts", "clt-consult": "clt"},
     register_webhook=register_webhook,
-    login=login,  # credenciais digitadas pelo usuário (página ou terminal); nada fixo no .env
-    login_fields={"client_id": "Client ID", "audience": "Audience"},
-    logout=logout,
+    login=login,  # credenciais no .env: V8_LOGIN (e-mail), V8_PASSWORD, V8_CLIENT_ID e V8_AUDIENCE
+    login_fields=("client_id", "audience"),
 )

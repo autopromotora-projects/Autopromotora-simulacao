@@ -29,10 +29,10 @@ MARGIN = {"valorMargemDisponivel": 1578.24, "valorMargemBase": 1924.42, "registr
 
 @pytest.fixture(autouse=True)
 def session():
-    """Sessão como a criada pelo login na página (o middleware lê o header X-Partner-Session)."""
-    cache.set(session_key("sess-1"), "jwt-1", 3600)
-    set_partner_session("sess-1")
-    yield "sess-1"
+    """Sessão do servidor (registry.ENV_SESSION), como depois do login pelo .env."""
+    cache.set(session_key("env"), "jwt-1", 3600)
+    set_partner_session("env")
+    yield "env"
     set_partner_session("")
 
 
@@ -167,14 +167,11 @@ def test_expired_session_asks_login_again(respx_mock):
     assert exc.value.code == ErrorCode.PARTNER_AUTH_ERROR
 
 
-def test_api_flow_with_fake(api, settings, presenca_fake):
+def test_api_flow_with_fake(api, settings, presenca_fake, monkeypatch):
     settings.ENABLED_PARTNERS = ["v8", "presenca"]
-    [presenca] = [p for p in api.get("/api/partners/?product=clt").json() if p["slug"] == "presenca"]
-    assert presenca["requires_login"] is True
-    bad = api.post("/api/partners/presenca/login/", {"login": "u", "senha": "errada"}, content_type="application/json")
-    assert bad.status_code == 502 and bad.json()["error"]["code"] == "PARTNER_AUTH_ERROR"
-    login = api.post("/api/partners/presenca/login/", {"login": "u", "senha": "x"}, content_type="application/json")
-    api.defaults["HTTP_X_PARTNER_SESSION"] = login.json()["session"]
+    cache.clear()  # sem token: o primeiro uso entra pelo .env
+    monkeypatch.setenv("PRESENCA_LOGIN", "u")
+    monkeypatch.setenv("PRESENCA_PASSWORD", "x")
     consult = api.post("/api/clt/consults/", {
         "partner": "presenca", "cpf": CPF, "name": "Fulano de Tal", "gender": "female", "birth_date": "1990-01-31",
         "email": "f@example.com", "phone": "(11) 98765-4321", "consent_accepted": True,
@@ -188,11 +185,3 @@ def test_api_flow_with_fake(api, settings, presenca_fake):
                         content_type="application/json")
     assert response.status_code == 201, response.json()
     assert response.json()["installment_value"] == "300.00"
-
-    assert api.post("/api/partners/presenca/logout/").status_code == 200
-    again = api.get("/api/clt/fee-tables/?partner=presenca")
-    assert again.status_code == 200  # tabela única não depende de sessão
-    after = api.post("/api/clt/simulations/", {"consult_id": consult["id"], "fee_table_id": table["id"],
-                                                "installments": 12, "installment_value": "300.00"},
-                     content_type="application/json")
-    assert after.json()["error"]["code"] == "PARTNER_AUTH_ERROR"

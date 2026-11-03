@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Archivo } from "next/font/google";
-import { Sidebar } from "@/components/Sidebar";
 import "./globals.css";
 
 // Uma família só; o eixo de largura (wdth) separa títulos e valores do texto corrido.
@@ -8,7 +7,7 @@ const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: 
 
 export const metadata: Metadata = {
   title: "Simulações",
-  description: "Simulação de Saque-Aniversário FGTS e Crédito Privado CLT por parceiro",
+  description: "Simulação de Saque-Aniversário FGTS e Crédito Privado CLT em todos os parceiros de uma vez",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -17,10 +16,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="pt-BR"
       className={`${archivo.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col md:flex-row">
-        <Sidebar />
-        <div className="min-w-0 flex-1">{children}</div>
-      </body>
+      <body className="min-h-full">{children}</body>
     </html>
   );
 }

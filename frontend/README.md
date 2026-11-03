@@ -32,24 +32,15 @@ npm run build && npm start
 - **Cliente tipado** (`lib/api`): valida toda resposta com Zod; valores decimais chegam como string e viram
   `number`. Erros viram `ApiError(code, message)`, e a `message` é exibida ao usuário. Falha de rede vira
   `NETWORK_ERROR`, com botão "Tentar novamente".
-- **Wizard** (`components/FgtsWizard.tsx`):
-  1. **Consulta**: parceiros e providers vêm de `GET /api/partners?product=fgts`. O CPF tem máscara e
-     validação de dígito verificador.
-  2. **Aguardando saldo**: polling do `GET` após 3s, com backoff ×1,5 até 10s e timeout de 3 min
-     (`lib/polling.ts`). O status é anunciado por `aria-live`. Em falha, a orientação é escolhida pelo
-     `error.code` (`lib/guidance.ts`) e há o botão "Consultar novamente" (refresh). Quando a consulta volta
-     resolvida na hora (`balance_mode: "sync"`), este passo é pulado.
-  3. **Simulação**: mostra o saldo e as parcelas, todas marcadas por padrão, entre `min_installments` e
-     `max_installments`. A tabela de taxa (pré-selecionada a `is_default`) só aparece se
-     `requires_fee_table`. O valor desejado é opcional (vazio = 0). Dá para re-simular sem refazer a consulta.
-- **Wizard CLT** (`components/CltWizard.tsx`, página `/clt`):
-  1. **Autorização do cliente** (`CltConsentStep`): nome, CPF, nascimento, sexo, celular e e-mail, o texto
-     do termo de autorização (Dataprev) preenchido com nome/CPF e o aceite obrigatório. Os dados do
-     dispositivo vão junto (`lib/device.ts`). Parceiro/instituição só aparecem se houver mais de um.
-  2. **Consultando margem**: mesmo `pollUntil`, começando em 1s, com timeout de 5 min (a Dataprev demora).
-  3. **Simulação** (`CltSimulationStep`): mostra a margem e a faixa do cliente. O prazo é o cruzamento de
-     `installment_options` da tabela com `limits` da consulta. Simula por valor desejado **ou** por valor da
-     parcela.
+- **Página única** (`app/page.tsx` → `components/AllPartners.tsx`): escolha FGTS ou CLT; a consulta vai para
+  todos os parceiros habilitados e cada instituição deles ao mesmo tempo. Cada banco vira uma linha
+  (consultando / aprovado / não aprovado, com o motivo do parceiro) e a melhor oferta aparece no comprovante,
+  com o banco aprovado. As credenciais dos parceiros ficam no `.env` do backend; a página não pede login.
+  - **FGTS**: só o CPF. Onde há saldo, simula na hora com a tabela padrão e o máximo de parcelas do parceiro.
+    Polling após 3s, backoff ×1,5 até 10s, timeout de 3 min (`lib/polling.ts`).
+  - **CLT**: dados do cliente e aceite do termo uma vez (`CltConsentStep`; dispositivo via `lib/device.ts`).
+    A margem é consultada em todos (polling desde 1s, timeout de 5 min); o link do termo de cada parceiro
+    aparece na linha dele. Depois, valor (desejado ou da parcela) e prazo uma vez: "Simular em todos".
 - **Nada é fixo por parceiro**: não há slug nem nome de banco no código; tudo vem das `capabilities`.
 - **LGPD**: o CPF fica só no estado do formulário (nada de `localStorage`); depois da consulta, a tela usa
   apenas o `cpf_masked`.

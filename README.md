@@ -36,7 +36,8 @@ npm install
 npm run dev                               # terminal 3 — http://localhost:3000
 ```
 
-O sistema sempre fala com os parceiros reais: entre com o seu login de cada parceiro na página.
+O sistema sempre fala com os parceiros reais, com as credenciais de cada um no `backend/.env` (ver `.env.example`).
+A página principal consulta todos os parceiros habilitados de uma vez e mostra qual banco aprovou.
 
 ## Deploy (GitHub Actions → Portainer)
 

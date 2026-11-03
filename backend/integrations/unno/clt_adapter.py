@@ -137,6 +137,7 @@ class UnnoCltAdapter(CltAdapter):
             cet=dec(offer.get("cet_monthly")),
             monthly_rate=dec(offer.get("monthly_interest_rate")),
             first_due_date=date.fromisoformat(due[:10]) if due else None,
+            bank=offer.get("source") or "",
         )
 
     def parse_webhook(self, event, payload):

@@ -1,6 +1,6 @@
 """Cliente HTTP da Hub de Crédito: sessão do usuário (token + loja em cache), IntegrationLog e erros normalizados.
 
-As credenciais são digitadas pelo usuário na página: login() troca usuário/senha pelo token, guarda token e loja
+As credenciais vêm do .env (registry.env_login): login() troca usuário/senha pelo token, guarda token e loja
 no cache e devolve só um id de sessão opaco. A senha nunca é gravada.
 Toda resposta vem no envelope {"value", "hasSuccess", "hasError", "errors", "httpStatusCode"}.
 """

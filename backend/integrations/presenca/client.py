@@ -1,6 +1,6 @@
 """Cliente HTTP da Presença Bank: sessão do usuário (JWT em cache), IntegrationLog e erros normalizados.
 
-As credenciais são digitadas pelo usuário na página: login() troca login/senha pelo JWT, guarda o JWT no
+As credenciais vêm do .env (registry.env_login): login() troca login/senha pelo JWT, guarda o JWT no
 cache e devolve só um id de sessão opaco. A senha nunca é gravada.
 """
 
@@ -40,11 +40,6 @@ _REJECTED = {"ELEGIBILIDADE_PRELIMINAR_REPROVADA", "CONSULTA_RECENTE_COM_ERRO", 
 def session_key(session: str) -> str:
     return f"partner:presenca:session:{session}"
 
-
-def logout() -> None:
-    """Apaga o token da sessão atual (vale para o modo real e o fake, que usam a mesma chave)."""
-    if session := get_partner_session():
-        cache.delete(session_key(session))
 
 
 def code_of(presenca_code: str | None) -> ErrorCode:

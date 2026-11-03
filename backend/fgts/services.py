@@ -152,7 +152,7 @@ def create_simulation(balance_query: BalanceQuery, fee_table_id: str | None, tar
         available_balance=result.available_balance, emission_amount=result.emission_amount, iof=result.iof,
         tc=result.tc, cet=result.cet, annual_cet=result.annual_cet,
         monthly_rate=result.monthly_rate if result.monthly_rate is not None else (table.monthly_rate if table else None),
-        total_balance=result.total_balance, total_installments=result.total_installments,
+        total_balance=result.total_balance, total_installments=result.total_installments, bank=result.bank,
     )
     simulation.refresh_from_db()  # devolve os valores como gravados (casas decimais do banco)
     return simulation

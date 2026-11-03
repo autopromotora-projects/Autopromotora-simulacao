@@ -25,19 +25,12 @@ def login(login: str, password: str, operator_cpf: str) -> str:
     return _client().login(login, password, operator_cpf)
 
 
-def logout() -> None:
-    from .client import logout as end_session
-
-    end_session()
-
-
 PARTNER = PartnerInfo(
     slug="unno",
     name="Unno",
     adapters={"fgts": build_fgts_adapter, "clt": build_clt_adapter},
     # api-key do portal Unno (Configurações > Integrações > API keys), scopes proposals:write e users:read.
-    login=login,
-    login_labels=("Client ID", "Client Secret"),
-    login_fields={"operator_cpf": "CPF do operador no Unno"},
-    logout=logout,
+    login=login,  # credenciais no .env: UNNO_CLIENT_ID, UNNO_CLIENT_SECRET e UNNO_OPERATOR_CPF
+    login_env=("UNNO_CLIENT_ID", "UNNO_CLIENT_SECRET"),
+    login_fields=("operator_cpf",),
 )

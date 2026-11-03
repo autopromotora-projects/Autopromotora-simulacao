@@ -51,7 +51,7 @@ def balance_query_data(q) -> dict:
 
 
 def simulation_data(s) -> dict:
-    data = {"id": str(s.id), "partner": s.partner, "provider": s.provider}
+    data = {"id": str(s.id), "partner": s.partner, "provider": s.provider, "bank": s.bank or None}
     for field in ("available_balance", "emission_amount", "iof", "tc", "cet", "annual_cet", "monthly_rate",
                   "total_balance"):
         data[field] = _str(getattr(s, field))

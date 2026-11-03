@@ -10,9 +10,6 @@ export const partnerSchema = z.object({
   slug: z.string(),
   name: z.string(),
   providers: z.array(z.object({ slug: z.string(), name: z.string() })),
-  requires_login: z.boolean().default(false),
-  login_fields: z.array(z.object({ name: z.string(), label: z.string() })).default([]),  // além de login/senha
-  login_labels: z.object({ login: z.string(), senha: z.string() }).default({ login: "Login", senha: "Senha" }),
   capabilities: z.object({
     balance_mode: balanceModeSchema,
     requires_fee_table: z.boolean(),
@@ -57,6 +54,7 @@ export const simulationSchema = z.object({
   monthly_rate: nnum,
   total_balance: nnum,
   total_installments: z.number().int().nullable(),
+  bank: z.string().nullish(),  // bancarizadora que aprovou
 });
 
 // --- Crédito Privado CLT ---
@@ -91,6 +89,7 @@ export const cltSimulationSchema = z.object({
   iof: nnum,
   cet: nnum,
   monthly_rate: nnum,
+  bank: z.string().nullish(),  // bancarizadora que aprovou
 });
 
 export const apiErrorSchema = z.object({ error: z.object({ code: z.string(), message: z.string() }) });

@@ -81,7 +81,7 @@ def consult_data(c) -> dict:
 
 def simulation_data(s) -> dict:
     data = {"id": str(s.id), "partner": s.partner, "provider": s.provider, "installments": s.installments,
-            "first_due_date": s.first_due_date and s.first_due_date.isoformat()}
+            "first_due_date": s.first_due_date and s.first_due_date.isoformat(), "bank": s.bank or None}
     for field in ("installment_value", "disbursed_amount", "operation_amount", "issue_amount", "iof", "cet",
                   "monthly_rate"):
         data[field] = _str(getattr(s, field))

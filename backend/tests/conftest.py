@@ -25,14 +25,14 @@ def api(client):
 
 @pytest.fixture
 def v8_session():
-    """Sessão como a criada pelo login na página, com o token "tok-1" da V8."""
+    """Sessão do servidor (registry.ENV_SESSION) com o token "tok-1" da V8."""
     from django.core.cache import cache
 
     from core.correlation import set_partner_session
     from integrations.v8.auth import session_key
 
-    cache.set(session_key("sess"), "tok-1", 3600)
-    set_partner_session("sess")
+    cache.set(session_key("env"), "tok-1", 3600)
+    set_partner_session("env")
 
 
 @pytest.fixture

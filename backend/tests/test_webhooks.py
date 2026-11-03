@@ -95,9 +95,10 @@ def test_webhook_does_not_require_api_key_and_rejects_get(client, v8_secret):
 # --- management commands ---------------------------------------------------------
 
 def type_credentials(monkeypatch, password="pw"):
-    """Credenciais digitadas no terminal pelos comandos de gestão."""
-    monkeypatch.setattr("builtins.input", lambda prompt: "ops@x.com")
-    monkeypatch.setattr("core.management.partner_login.getpass", lambda prompt: password)
+    """Credenciais da V8 no .env, as mesmas do servidor."""
+    for name, value in {"V8_LOGIN": "ops@x.com", "V8_PASSWORD": password, "V8_CLIENT_ID": "cid",
+                        "V8_AUDIENCE": "aud"}.items():
+        monkeypatch.setenv(name, value)
 
 
 def test_register_webhooks(v8_secret, respx_mock, monkeypatch):

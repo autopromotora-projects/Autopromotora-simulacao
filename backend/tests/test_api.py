@@ -170,7 +170,7 @@ def test_simulation_success_uses_default_table(api, v8_fake, django_capture_on_c
     response = simulate(api, _successful_query(api, django_capture_on_commit_callbacks))
     assert response.status_code == 201
     data = response.json()
-    assert set(data) == {"id", "partner", "provider", "available_balance", "emission_amount", "iof", "tc", "cet",
+    assert set(data) == {"id", "partner", "provider", "bank", "available_balance", "emission_amount", "iof", "tc", "cet",
                          "annual_cet", "monthly_rate", "total_balance", "total_installments"}
     assert data["monthly_rate"] == "1.800000" and data["total_installments"] == 3 and data["total_balance"] == "450.00"
 

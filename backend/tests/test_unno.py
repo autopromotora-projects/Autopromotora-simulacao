@@ -31,8 +31,8 @@ def error(code, status_message="erro"):
 
 @pytest.fixture(autouse=True)
 def session():
-    cache.set(session_key("sess-1"), {"token": "tok-1", "user_uuid": "op-1"}, 3600)
-    set_partner_session("sess-1")
+    cache.set(session_key("env"), {"token": "tok-1", "user_uuid": "op-1"}, 3600)
+    set_partner_session("env")
 
 
 # --- FGTS ----------------------------------------------------------------------
@@ -105,7 +105,7 @@ def test_fgts_polling_uses_stashed_session_and_picks_best_offer(respx_mock):
     balance = adapter.get_balance_result(CPFS["success"], None)
     assert balance.status == BalanceStatus.SUCCESS and balance.amount == 4200 and balance.external_id == APP_ID
 
-    set_partner_session("sess-1")
+    set_partner_session("env")
     result = adapter.simulate(SimulationRequest(CPFS["success"], None, APP_ID, "unno", Decimal(0), ()))
     assert result.external_id == "of_2" and result.available_balance == 3400 and result.total_installments == 2
     assert CPFS["success"] not in str(list(IntegrationLog.objects.values_list("request_body", "response_body")))
@@ -165,7 +165,7 @@ def test_expired_token_ends_session(respx_mock):
     respx_mock.post(f"{API}/fgts/applications").respond(401, json=error("UNAUTHENTICATED"))
     with pytest.raises(PartnerError) as exc:
         UnnoFgtsAdapter(UnnoClient(CONFIG)).start_balance_query(CPFS["success"], None)
-    assert exc.value.code == ErrorCode.PARTNER_AUTH_ERROR and cache.get(session_key("sess-1")) is None
+    assert exc.value.code == ErrorCode.PARTNER_AUTH_ERROR and cache.get(session_key("env")) is None
 
 
 # --- CLT -----------------------------------------------------------------------
@@ -284,7 +284,6 @@ def test_clt_api_polls_on_read(api, settings, respx_mock, monkeypatch):
     respx_mock.get(f"{API}/clt/applications/{APP_ID}").mock(side_effect=[
         httpx.Response(200, json={"application_id": APP_ID, "status": "MARGIN_QUERY"}), httpx.Response(503),
         httpx.Response(200, json=CLT_APP)])
-    api.defaults["HTTP_X_PARTNER_SESSION"] = "sess-1"
     body = {"partner": "unno", "cpf": CPFS["success"], "name": "Fulano", "gender": "male",
             "birth_date": "1990-01-31", "email": "f@example.com", "phone": "11987654321", "consent_accepted": True,
             "device": {"os": "Linux", "model": "Chrome", "name": "navegador", "type": "desktop"}}
@@ -296,8 +295,21 @@ def test_clt_api_polls_on_read(api, settings, respx_mock, monkeypatch):
     assert done["status"] == "success" and Decimal(done["available_margin"]) == 480
 
 
-def test_api_exposes_login_labels(api, settings):
-    settings.ENABLED_PARTNERS = ["v8", "unno"]
-    labels = {p["slug"]: p["login_labels"] for p in api.get("/api/partners/?product=fgts").json()}
-    assert labels == {"v8": {"login": "Login", "senha": "Senha"},
-                      "unno": {"login": "Client ID", "senha": "Client Secret"}}
+def test_env_login_uses_unno_keys_and_reports_bank(respx_mock, settings, monkeypatch):
+    """Com as chaves da Auto no .env, o backend entra sozinho uma vez e devolve o banco aprovado."""
+    from integrations.base import registry
+
+    settings.ENABLED_PARTNERS = ["unno"]
+    cache.clear()
+    for name, value in {"UNNO_API_BASE_URL": CONFIG.api_base_url, "UNNO_CLIENT_ID": "cid", "UNNO_CLIENT_SECRET": "sec",
+                        "UNNO_OPERATOR_CPF": "529.982.247-25"}.items():
+        monkeypatch.setenv(name, value)
+    token = respx_mock.post(f"{API}/auth/token").respond(json={"access_token": "abc", "expires_in": 3600})
+    respx_mock.get(f"{API}/users").respond(json={"content": [
+        {"user_id": "u-1", "cpf": "52998224725", "status": "ACTIVE"}]})
+    UnnoCltHarness(respx_mock).arrange("success")
+    adapter = registry.get_adapter("clt", "unno")
+    assert adapter.simulate(CltSimulationRequest(APP_ID, None, "unno", 12, Decimal("4000"), None)).bank == "CELCOIN"
+    adapter.simulate(CltSimulationRequest(APP_ID, None, "unno", 24, Decimal("4000"), None))
+    assert token.call_count == 1
+    assert respx_mock.calls[-1].request.headers["Authorization"] == "Bearer abc"

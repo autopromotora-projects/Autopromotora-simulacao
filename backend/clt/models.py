@@ -60,4 +60,5 @@ class Simulation(models.Model):
     cet = models.DecimalField(max_digits=12, decimal_places=6, null=True)
     monthly_rate = models.DecimalField(max_digits=12, decimal_places=6, null=True)
     first_due_date = models.DateField(null=True)
+    bank = models.CharField(max_length=64, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

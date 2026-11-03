@@ -1,20 +1,17 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
-import { api, ApiError, AUTH_ERROR, isLoggedIn } from "@/lib/api/client";
+import { api, ApiError } from "@/lib/api/client";
 import type { Partner } from "@/lib/api/schemas";
 import { isValidCpf, maskCpf, onlyDigits } from "@/lib/cpf";
 import { deviceInfo } from "@/lib/device";
 import { maskPhone } from "@/lib/format";
-import { PartnerLoginStep } from "./PartnerLoginStep";
 import { Button, ErrorAlert, fieldErrorClass, inputClass, labelClass } from "./ui";
 
 const schema = z.object({
-  partner: z.string().min(1, "Selecione o parceiro."),
-  provider: z.string(),
   cpf: z.string().refine(isValidCpf, "CPF inválido. Confira os números digitados."),
   name: z.string().trim().min(3, "Informe o nome completo."),
   gender: z.enum(["male", "female"], { message: "Selecione o sexo." }),
@@ -24,59 +21,37 @@ const schema = z.object({
   consent: z.literal(true, { message: "O cliente precisa aceitar o termo para continuar." }),
 });
 
-export function CltConsentStep({ partner, onSubmit }: { partner: string; onSubmit: (consultId: string) => void }) {
+/** Dados do cliente sem parceiro/instituição: a consulta em todos os parceiros completa cada um. */
+export type ConsultBase = Omit<Parameters<typeof api.createConsult>[0], "partner" | "provider">;
+
+/** Dados do cliente e aceite do termo, uma vez para todos os parceiros de Crédito CLT. */
+export function CltConsentStep({ onSubmit }: { onSubmit: (data: ConsultBase, partners: Partner[]) => Promise<void> }) {
   const [partners, setPartners] = useState<Partner[] | null>(null);
   const [loadError, setLoadError] = useState<ApiError | null>(null);
   const [submitError, setSubmitError] = useState<ApiError | null>(null);
   const [reload, setReload] = useState(0);
-  const [, setLoggedIn] = useState(0);  // re-renderiza após o login
 
-  useEffect(() => {
-    api.listPartners("clt").then((all) => setPartners(all.filter((p) => p.slug === partner)), setLoadError);
-  }, [reload, partner]);
-
-  const resolver = useMemo(() => zodResolver(schema.superRefine((v, ctx) => {
-    if (partners?.find((p) => p.slug === v.partner)?.providers.length && !v.provider) {
-      ctx.addIssue({ code: "custom", path: ["provider"], message: "Selecione a instituição financeira." });
-    }
-  })), [partners]);
+  useEffect(() => { api.listPartners("clt").then(setPartners, setLoadError); }, [reload]);
 
   const { register, handleSubmit, control, setValue, formState: { errors, isSubmitting } } = useForm({
-    resolver,
-    defaultValues: { partner: "", provider: "", cpf: "", name: "", birth_date: "", email: "", phone: "" },
+    resolver: zodResolver(schema),
+    defaultValues: { cpf: "", name: "", birth_date: "", email: "", phone: "" },
   });
-
-  // Um único parceiro/instituição: já vem selecionado.
-  useEffect(() => {
-    if (partners?.length !== 1) return;
-    setValue("partner", partners[0].slug);
-    if (partners[0].providers.length === 1) setValue("provider", partners[0].providers[0].slug);
-  }, [partners, setValue]);
-
-  const [partnerSlug, name, cpf] = useWatch({ control, name: ["partner", "name", "cpf"] });
-  const selected = partners?.find((p) => p.slug === partnerSlug);
+  const [name, cpf] = useWatch({ control, name: ["name", "cpf"] });
 
   if (loadError) return <ErrorAlert message={loadError.message} onRetry={() => { setLoadError(null); setReload((n) => n + 1); }} />;
   if (!partners) return <p role="status" className="text-muted">Carregando parceiros…</p>;
-  if (!partners.length) return <ErrorAlert message="Este parceiro não está disponível para Crédito CLT no momento." />;
-  // Parceiro com login do usuário (ex.: V8, Presença): pede as credenciais ao entrar na página.
-  const loginPartner = partners.find((p) => p.requires_login);
-  if (loginPartner && !isLoggedIn(loginPartner.slug)) {
-    return <PartnerLoginStep partner={loginPartner} onLogin={() => { setSubmitError(null); setLoggedIn((n) => n + 1); }} />;
-  }
+  if (!partners.length) return <ErrorAlert message="Nenhum parceiro de Crédito CLT disponível no momento." />;
 
   const submit = handleSubmit(async (v) => {
     setSubmitError(null);
     try {
-      const created = await api.createConsult({
-        partner: v.partner, provider: v.provider || null, cpf: onlyDigits(v.cpf), name: v.name.trim(), gender: v.gender,
-        birth_date: v.birth_date, email: v.email, phone: onlyDigits(v.phone), device: deviceInfo(),
-        consent_accepted: v.consent,
-      });
-      onSubmit(created.id);
+      await onSubmit({
+        cpf: onlyDigits(v.cpf), name: v.name.trim(), gender: v.gender, birth_date: v.birth_date, email: v.email,
+        phone: onlyDigits(v.phone), device: deviceInfo(), consent_accepted: v.consent,
+      }, partners);
     } catch (e) {
       setSubmitError(e instanceof ApiError ? e : new ApiError("UNKNOWN", "Ocorreu um erro inesperado. Tente novamente."));
-      if (e instanceof ApiError && e.code === AUTH_ERROR) setLoggedIn((n) => n + 1);  // sessão expirou: volta ao login
     }
   });
 
@@ -91,28 +66,6 @@ export function CltConsentStep({ partner, onSubmit }: { partner: string; onSubmi
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
-      {partners.length > 1 && (
-        <div>
-          <label htmlFor="partner" className={labelClass}>Parceiro</label>
-          <select {...field("partner")} {...register("partner", { onChange: () => setValue("provider", "") })}>
-            <option value="">Selecione…</option>
-            {partners.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
-          </select>
-          {error("partner")}
-        </div>
-      )}
-
-      {(selected?.providers.length ?? 0) > 1 && (
-        <div>
-          <label htmlFor="provider" className={labelClass}>Instituição financeira</label>
-          <select {...field("provider")} {...register("provider")}>
-            <option value="">Selecione…</option>
-            {selected!.providers.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
-          </select>
-          {error("provider")}
-        </div>
-      )}
-
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label htmlFor="name" className={labelClass}>Nome completo do cliente</label>

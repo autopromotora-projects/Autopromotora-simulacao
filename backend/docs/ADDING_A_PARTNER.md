@@ -76,8 +76,7 @@ PARTNER = PartnerInfo(
     webhook_events={"balance": "fgts"},           # evento da URL -> produto ({} se não houver webhook)
     register_webhook=...,                         # (evento, url), usado por partner_register_webhooks
     login=...,                                    # (login, senha, **extras) -> sessão; também usado por partner_check_auth
-    login_fields={"client_id": "Client ID"},      # extras do login além de login/senha ({} se não houver)
-    logout=...,                                   # encerra a sessão do header X-Partner-Session
+    login_fields=("client_id",),                  # extras do login além de login/senha (() se não houver)
 )
 ```
 
@@ -90,8 +89,9 @@ Em `config/settings.py`, adicione a entrada abaixo e habilite o parceiro com `EN
 PARTNER_MODULES = {"v8": "integrations.v8", "acme": "integrations.acme"}
 ```
 
-Com `login`, a página pede login e senha antes do formulário (`POST /api/partners/<slug>/login/`). A sessão
-opaca volta no header `X-Partner-Session`; o adaptador a lê com `core.correlation.get_partner_session()`.
+Com `login`, o registry entra sozinho com `ACME_LOGIN`, `ACME_PASSWORD` e `ACME_<EXTRA>` do `.env` (outros nomes
+com `login_env`) no primeiro uso e de novo quando o adaptador levanta `PARTNER_AUTH_ERROR`. O token fica no cache
+sob a sessão do servidor; o adaptador a lê com `core.correlation.get_partner_session()`.
 Veja `integrations/presenca/client.py`.
 
 ## 6. Variáveis de ambiente

@@ -158,7 +158,7 @@ def create_simulation(consult: MarginConsult, fee_table_id: str, installments: i
         installment_value=result.installment_value, disbursed_amount=result.disbursed_amount,
         operation_amount=result.operation_amount, issue_amount=result.issue_amount, iof=result.iof, cet=result.cet,
         monthly_rate=result.monthly_rate if result.monthly_rate is not None else table.monthly_rate,
-        first_due_date=result.first_due_date,
+        first_due_date=result.first_due_date, bank=result.bank,
     )
     simulation.refresh_from_db()  # devolve os valores como gravados (casas decimais do banco)
     return simulation

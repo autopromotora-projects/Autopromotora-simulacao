@@ -25,7 +25,7 @@ def new_correlation_id() -> str:
     return uuid.uuid4().hex
 
 
-# Sessão do parceiro (id opaco do login feito na página); o token real fica só no cache do backend.
+# Sessão do parceiro (id opaco; no servidor é registry.ENV_SESSION); o token real fica só no cache do backend.
 _partner_session: ContextVar[str] = ContextVar("partner_session", default="")
 
 

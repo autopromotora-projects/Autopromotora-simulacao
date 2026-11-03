@@ -130,6 +130,7 @@ class UnnoFgtsAdapter(FgtsAdapter):
             monthly_rate=dec(offer.get("monthly_interest_rate")),
             total_balance=dec(offer.get("total_amount")),
             total_installments=len(offer.get("installments") or []) or None,
+            bank=offer.get("source") or "",
         )
 
     def parse_webhook(self, event, payload):

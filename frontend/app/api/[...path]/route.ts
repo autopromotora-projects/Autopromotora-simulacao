@@ -30,8 +30,6 @@ async function handle(request: Request, ctx: RouteContext<"/api/[...path]">) {
       headers: {
         "Content-Type": "application/json",
         "X-Internal-Api-Key": process.env.INTERNAL_API_KEY ?? "",
-        // Id opaco da sessão do parceiro (login feito na página); o token do parceiro fica no backend.
-        "X-Partner-Session": request.headers.get("X-Partner-Session") ?? "",
       },
       body: request.method === "POST" ? await request.text() : undefined,
       cache: "no-store",

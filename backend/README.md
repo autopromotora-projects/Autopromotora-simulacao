@@ -32,7 +32,7 @@ Todas estão em `.env.example`. Segredos ficam **somente** no `.env`.
 | `INTERNAL_API_KEY` | exigida no header `X-Internal-Api-Key` em toda rota `/api/` |
 | `ENABLED_PARTNERS` | parceiros habilitados, separados por vírgula (`v8`) |
 | `BALANCE_POLLING_*` | backoff do polling para parceiros sem webhook |
-| `V8_*` | opções da V8, com prefixo por parceiro (`V8_AUTH_URL`, `V8_API_BASE_URL`, `V8_WEBHOOK_SECRET`, `V8_PROVIDER_UPPERCASE`…). Não há credencial da V8 no `.env`: cada usuário digita e-mail, senha, client ID e audience na página, e os comandos `partner_check_auth` e `partner_register_webhooks` pedem os mesmos dados no terminal |
+| `V8_*` | opções da V8, com prefixo por parceiro (`V8_AUTH_URL`, `V8_API_BASE_URL`, `V8_WEBHOOK_SECRET`, `V8_PROVIDER_UPPERCASE`…). Credenciais: `V8_LOGIN`, `V8_PASSWORD`, `V8_CLIENT_ID`, `V8_AUDIENCE` (o servidor e os comandos `partner_check_auth`/`partner_register_webhooks` entram com elas; os outros parceiros seguem o mesmo padrão, ver `.env.example`) |
 
 ## Fakes nos testes
 

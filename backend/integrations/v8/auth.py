@@ -1,7 +1,7 @@
 """OAuth2 (password grant) da V8. Token no cache com chave própria do parceiro.
 
-Não há credencial fixa: login() troca e-mail/senha/client_id/audience digitados (na página ou no terminal, nos
-comandos de gestão) pelo token, guarda o token na sessão do usuário e devolve o id opaco. A senha nunca é gravada.
+As credenciais vêm do .env (registry.env_login): login() troca e-mail/senha/client_id/audience pelo token, guarda
+o token na sessão do servidor e devolve o id opaco. A senha nunca é gravada.
 """
 
 import time

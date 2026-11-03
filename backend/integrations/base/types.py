@@ -91,6 +91,7 @@ class SimulationResult:
     monthly_rate: Decimal | None
     total_balance: Decimal | None
     total_installments: int | None
+    bank: str = ""  # bancarizadora que aprovou (parceiros que cotam em várias)
 
 
 # --- Crédito Privado CLT -----------------------------------------------------
@@ -167,6 +168,7 @@ class CltSimulationResult:
     cet: Decimal | None
     monthly_rate: Decimal | None
     first_due_date: date | None
+    bank: str = ""  # bancarizadora que aprovou (parceiros que cotam em várias)
 
 
 @dataclass(frozen=True)

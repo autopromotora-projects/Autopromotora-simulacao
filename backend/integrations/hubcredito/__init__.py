@@ -25,16 +25,9 @@ def login(login: str, password: str) -> str:
     return _client().login(login, password)
 
 
-def logout() -> None:
-    from .client import logout as end_session
-
-    end_session()
-
-
 PARTNER = PartnerInfo(
     slug="hubcredito",
     name="Hub de Crédito",
     adapters={"fgts": build_fgts_adapter, "clt": build_clt_adapter},
-    login=login,  # credenciais digitadas pelo usuário (página ou terminal); nada fixo no .env
-    logout=logout,
+    login=login,  # credenciais no .env: HUBCREDITO_LOGIN e HUBCREDITO_PASSWORD
 )

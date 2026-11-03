@@ -32,8 +32,8 @@ def envelope(value=None, errors=(), status="OK"):
 
 @pytest.fixture(autouse=True)
 def session():
-    cache.set(session_key("sess-1"), {"token": "tok-1", "loja_id": 2701, "lojista_id": 8382}, 3600)
-    set_partner_session("sess-1")
+    cache.set(session_key("env"), {"token": "tok-1", "loja_id": 2701, "lojista_id": 8382}, 3600)
+    set_partner_session("env")
 
 
 class HubHarness:
@@ -130,7 +130,7 @@ def test_wrong_password_and_expired_token(respx_mock):
     respx_mock.get(f"{API}/Proposta/tabelas").respond(401)
     with pytest.raises(PartnerError) as exc:
         HubCreditoFgtsAdapter(HubCreditoClient(CONFIG)).list_fee_tables("bmp")
-    assert exc.value.code == ErrorCode.PARTNER_AUTH_ERROR and cache.get(session_key("sess-1")) is None
+    assert exc.value.code == ErrorCode.PARTNER_AUTH_ERROR and cache.get(session_key("env")) is None
 
 
 def test_error_inside_200_envelope_is_partner_error(respx_mock):
@@ -230,7 +230,6 @@ def test_clt_api_polls_on_read_and_shows_term_link(api, settings, respx_mock, mo
     term = {**PRESIM, "idStatus": 11, "linkAssinaturaExterno": "https://termo.hubcredito.com.br/x"}
     respx_mock.get(f"{API}/presimulacao/{PRESIM_ID}").mock(side_effect=[
         httpx.Response(200, json=envelope(term)), httpx.Response(503), httpx.Response(200, json=envelope(PRESIM))])
-    api.defaults["HTTP_X_PARTNER_SESSION"] = "sess-1"
     body = {"partner": "hubcredito", "cpf": CPFS["success"], "name": "Fulano", "gender": "male",
             "birth_date": "1990-01-31", "email": "f@example.com", "phone": "11987654321", "consent_accepted": True,
             "device": {"os": "Linux", "model": "Chrome", "name": "navegador", "type": "desktop"}}

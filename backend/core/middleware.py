@@ -1,7 +1,6 @@
-from .correlation import set_correlation_id, set_partner_session
+from .correlation import set_correlation_id
 
 HEADER = "X-Correlation-ID"
-SESSION_HEADER = "X-Partner-Session"
 
 
 class CorrelationIdMiddleware:
@@ -10,7 +9,6 @@ class CorrelationIdMiddleware:
 
     def __call__(self, request):
         correlation_id = set_correlation_id(request.headers.get(HEADER))
-        set_partner_session(request.headers.get(SESSION_HEADER))
         response = self.get_response(request)
         response[HEADER] = correlation_id
         return response

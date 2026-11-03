@@ -217,7 +217,7 @@ def test_simulation_success(api, v8_fake, django_capture_on_commit_callbacks):
     response = simulate(api, consult_id(api, django_capture_on_commit_callbacks))
     assert response.status_code == 201
     data = response.json()
-    assert set(data) == {"id", "partner", "provider", "installments", "first_due_date", "installment_value",
+    assert set(data) == {"id", "partner", "provider", "bank", "installments", "first_due_date", "installment_value",
                          "disbursed_amount", "operation_amount", "issue_amount", "iof", "cet", "monthly_rate"}
     assert data["installments"] == 12 and data["disbursed_amount"] == "1000.00" and data["monthly_rate"] == "3.490000"
     assert data["installment_value"] == "103.42"  # Price: 1000 * 0.0349 / (1 - 1.0349^-12)

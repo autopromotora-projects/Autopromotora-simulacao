@@ -56,4 +56,5 @@ class Simulation(models.Model):
     monthly_rate = models.DecimalField(max_digits=12, decimal_places=6, null=True)
     total_balance = models.DecimalField(max_digits=14, decimal_places=2, null=True)
     total_installments = models.PositiveSmallIntegerField(null=True)
+    bank = models.CharField(max_length=64, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
