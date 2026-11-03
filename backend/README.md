@@ -33,7 +33,7 @@ Todas estão em `.env.example`. Segredos ficam **somente** no `.env`.
 | `CREDENTIALS_KEY` | chave Fernet que criptografa os logins dos operadores nos bancos (`core/operators.py`); trocá-la invalida os logins salvos |
 | `ENABLED_PARTNERS` | parceiros habilitados, separados por vírgula (`v8`) |
 | `BALANCE_POLLING_*` | backoff do polling para parceiros sem webhook |
-| `V8_*` | opções da V8, com prefixo por parceiro (`V8_AUTH_URL`, `V8_API_BASE_URL`, `V8_WEBHOOK_SECRET`, `V8_PROVIDER_UPPERCASE`…). As credenciais não ficam no `.env` (exceto `V8_AUDIENCE`, igual para todos): são as de cada operador (ver `CREDENTIALS_KEY`); os comandos `partner_check_auth`/`partner_register_webhooks` pedem no terminal |
+| `V8_*` | opções da V8, com prefixo por parceiro (`V8_AUTH_URL`, `V8_API_BASE_URL`, `V8_WEBHOOK_SECRET`, `V8_PROVIDER_UPPERCASE`…). As credenciais não ficam no `.env`: são as de cada operador (ver `CREDENTIALS_KEY`); os comandos `partner_check_auth`/`partner_register_webhooks` pedem no terminal |
 
 ## Fakes nos testes
 

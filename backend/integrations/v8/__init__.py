@@ -32,15 +32,10 @@ def register_webhook(event: str, url: str) -> None:
 
 
 def login(username: str, password: str, client_id: str) -> str:
-    from integrations.base.errors import ErrorCode, PartnerError
-
     from .auth import V8Auth
 
     config = _config()
-    if not config.audience:
-        raise PartnerError(ErrorCode.PARTNER_AUTH_ERROR, original="V8_AUDIENCE vazio",
-                           message="Defina V8_AUDIENCE no .env do backend.")
-    return V8Auth(config).login(username, password, client_id, config.audience)
+    return V8Auth(config).login(username, password, client_id, config.api_base_url)  # audience = base URL da API
 
 
 PARTNER = PartnerInfo(
@@ -52,5 +47,5 @@ PARTNER = PartnerInfo(
     register_webhook=register_webhook,
     login=login,
     login_labels=("E-mail", "Senha"),
-    login_fields={"client_id": "Client ID"},  # o audience vem de V8_AUDIENCE no .env
+    login_fields={"client_id": "Client ID"},
 )

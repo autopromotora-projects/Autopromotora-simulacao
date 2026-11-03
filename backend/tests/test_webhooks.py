@@ -98,7 +98,6 @@ def type_credentials(monkeypatch, password="pw"):
     """Credenciais digitadas no terminal pelos comandos de gestão."""
     monkeypatch.setattr("builtins.input", lambda prompt: "ops@x.com")
     monkeypatch.setattr("core.management.partner_login.getpass", lambda prompt: password)
-    monkeypatch.setenv("V8_AUDIENCE", "aud")  # este fica no .env
 
 
 def test_register_webhooks(v8_secret, respx_mock, monkeypatch):
