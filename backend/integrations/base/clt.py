@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 
 from .types import (
     CltSimulationRequest, CltSimulationResult, ConsultRequest, ConsultResult, FeeTable, PartnerCapabilities,
-    WebhookEvent,
+    ProposalRequest, WebhookEvent,
 )
 
 
@@ -26,6 +26,10 @@ class CltAdapter(ABC):
 
     @abstractmethod
     def simulate(self, request: CltSimulationRequest) -> CltSimulationResult: ...
+
+    def include_proposal(self, request: ProposalRequest) -> str:
+        """capabilities.proposal: digita a proposta da simulação e devolve o número da proposta no parceiro."""
+        raise NotImplementedError
 
     @abstractmethod
     def parse_webhook(self, event: str, payload: dict | None) -> WebhookEvent:

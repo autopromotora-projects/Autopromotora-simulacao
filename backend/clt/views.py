@@ -3,11 +3,13 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from integrations.base.types import ConsultRequest, Device, Phone
+from integrations.base.types import Address, BankAccount, ConsultRequest, Device, Phone, ProposalRequest
 
 from . import services
-from .models import MarginConsult
-from .serializers import ConsultCreateSerializer, SimulationCreateSerializer, _str, consult_data, simulation_data
+from .models import MarginConsult, Simulation
+from .serializers import (
+    ConsultCreateSerializer, ProposalCreateSerializer, SimulationCreateSerializer, _str, consult_data, simulation_data,
+)
 
 
 @api_view(["POST"])
@@ -50,3 +52,17 @@ def simulation_create(request):
         installment_value=d["installment_value"],
     )
     return Response(simulation_data(simulation), status=status.HTTP_201_CREATED)
+
+
+@api_view(["POST"])
+def proposal_create(request):
+    s = ProposalCreateSerializer(data=request.data)
+    s.is_valid(raise_exception=True)
+    d = s.validated_data
+    proposal = services.create_proposal(
+        get_object_or_404(Simulation.objects.select_related("consult"), pk=d["simulation_id"]),
+        ProposalRequest(simulation_external_id="", cpf="",
+                        phone=Phone(country_code="55", area_code=d["phone"][:2], number=d["phone"][2:]),
+                        address=Address(**d["address"]), bank_account=BankAccount(**d["bank_account"])),
+    )
+    return Response({"id": str(proposal.id), "number": proposal.number}, status=status.HTTP_201_CREATED)

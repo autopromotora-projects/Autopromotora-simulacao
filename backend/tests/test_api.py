@@ -39,7 +39,7 @@ def test_partners(api, v8_fake, connect):
     assert v8["slug"] == "v8" and v8["name"] == "V8 Digital"
     assert {"slug": "bms", "name": "BMS"} in v8["providers"]
     assert v8["capabilities"] == {"balance_mode": "webhook", "requires_fee_table": True,
-                                  "min_installments": 2, "max_installments": 10}
+                                  "min_installments": 2, "max_installments": 10, "proposal": False}
     assert api.get("/api/partners/?product=nao-existe").json() == []
 
 

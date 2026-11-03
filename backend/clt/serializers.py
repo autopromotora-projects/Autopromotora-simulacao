@@ -61,6 +61,36 @@ class SimulationCreateSerializer(serializers.Serializer):
         return data
 
 
+class AddressSerializer(serializers.Serializer):
+    street = serializers.CharField(max_length=200)
+    number = serializers.CharField(max_length=20)
+    zip_code = serializers.RegexField(r"^\d{5}-?\d{3}$", error_messages={"invalid": "CEP inválido."})
+    district = serializers.CharField(max_length=100)
+    city = serializers.CharField(max_length=100)
+    state = serializers.RegexField(r"^[A-Za-z]{2}$", error_messages={"invalid": "Informe a UF (ex.: SP)."})
+
+    def validate(self, data):
+        return {**data, "zip_code": re.sub(r"\D", "", data["zip_code"]), "state": data["state"].upper()}
+
+
+class BankAccountSerializer(serializers.Serializer):
+    account_type = serializers.ChoiceField(choices=["checking", "savings", "salary"])
+    bank = serializers.RegexField(r"^\d{1,4}$", error_messages={"invalid": "Código do banco inválido."})
+    branch = serializers.RegexField(r"^\d{1,6}$", error_messages={"invalid": "Agência inválida."})
+    branch_digit = serializers.CharField(max_length=2, required=False, allow_blank=True, default="")
+    account = serializers.RegexField(r"^\d{1,20}$", error_messages={"invalid": "Conta inválida."})
+    account_digit = serializers.CharField(max_length=2)
+
+
+class ProposalCreateSerializer(serializers.Serializer):
+    simulation_id = serializers.UUIDField()
+    phone = serializers.CharField()
+    address = AddressSerializer()
+    bank_account = BankAccountSerializer()
+
+    validate_phone = ConsultCreateSerializer.validate_phone
+
+
 def _str(value):
     return None if value is None else str(value)
 

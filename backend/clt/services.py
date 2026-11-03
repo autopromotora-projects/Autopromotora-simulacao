@@ -1,6 +1,7 @@
 """Orquestração do Crédito Privado CLT. Fala só com o registry e os tipos normalizados; nunca com um parceiro."""
 
 import logging
+from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal
 
@@ -11,10 +12,11 @@ from core.errors import AppError
 from integrations.base import registry
 from integrations.base.errors import MESSAGES, ErrorCode, PartnerError
 from integrations.base.types import (
-    BalanceMode, BalanceStatus, CltSimulationRequest, ConsultRequest, ConsultResult, PartnerCapabilities, WebhookEvent,
+    BalanceMode, BalanceStatus, CltSimulationRequest, ConsultRequest, ConsultResult, PartnerCapabilities, ProposalRequest,
+    WebhookEvent,
 )
 
-from .models import MarginConsult, Simulation
+from .models import MarginConsult, Proposal, Simulation
 
 logger = logging.getLogger(__name__)
 PRODUCT = "clt"
@@ -162,3 +164,21 @@ def create_simulation(consult: MarginConsult, fee_table_id: str, installments: i
     )
     simulation.refresh_from_db()  # devolve os valores como gravados (casas decimais do banco)
     return simulation
+
+
+# --- Digitação da proposta ------------------------------------------------------
+
+def create_proposal(simulation: Simulation, request: ProposalRequest) -> Proposal:
+    """`request` sem simulation_external_id/cpf: vêm da simulação e da consulta."""
+    adapter = _adapter(simulation.partner)
+    if not adapter.capabilities.proposal or not simulation.external_id:
+        raise AppError("Este parceiro não aceita digitação de proposta pelo sistema.", code="INVALID_REQUEST",
+                       http_status=400)
+    # Trava a simulação durante a chamada: dois cliques não digitam duas propostas no banco.
+    with transaction.atomic():
+        Simulation.objects.select_for_update().filter(pk=simulation.pk).first()
+        if existing := Proposal.objects.filter(simulation=simulation).first():
+            raise AppError(f"Proposta já digitada: {existing.number}.", code="PROPOSAL_EXISTS", http_status=409)
+        number = adapter.include_proposal(replace(request, simulation_external_id=simulation.external_id,
+                                                  cpf=simulation.consult.cpf))
+        return Proposal.objects.create(simulation=simulation, partner=simulation.partner, number=number)

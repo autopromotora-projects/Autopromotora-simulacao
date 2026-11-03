@@ -62,3 +62,13 @@ class Simulation(models.Model):
     first_due_date = models.DateField(null=True)
     bank = models.CharField(max_length=64, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class Proposal(models.Model):
+    """Proposta digitada no parceiro a partir de uma simulação. Endereço e conta vão só para o parceiro."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    simulation = models.OneToOneField(Simulation, on_delete=models.PROTECT, related_name="proposal")
+    partner = models.CharField(max_length=32)
+    number = models.CharField(max_length=64)  # número da proposta no parceiro
+    created_at = models.DateTimeField(auto_now_add=True)

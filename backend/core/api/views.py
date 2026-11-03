@@ -34,6 +34,7 @@ def partners(request):
                 "requires_fee_table": caps.requires_fee_table,
                 "min_installments": caps.min_installments,
                 "max_installments": caps.max_installments,
+                "proposal": caps.proposal,
             },
         })
     return Response(result)

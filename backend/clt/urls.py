@@ -7,4 +7,5 @@ urlpatterns = [
     path("consults/<uuid:pk>/", views.consult_detail),
     path("fee-tables/", views.fee_tables),
     path("simulations/", views.simulation_create),
+    path("proposals/", views.proposal_create),
 ]

@@ -15,6 +15,7 @@ export const partnerSchema = z.object({
     requires_fee_table: z.boolean(),
     min_installments: z.number().int(),
     max_installments: z.number().int(),
+    proposal: z.boolean().optional(),  // CLT: aceita digitação da proposta
   }),
 });
 

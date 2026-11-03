@@ -36,6 +36,7 @@ class PartnerCapabilities:
     requires_fee_table: bool
     min_installments: int
     max_installments: int
+    proposal: bool = False  # CLT: o parceiro aceita a inclusão (digitação) da proposta via API
 
     def provider_slugs(self) -> set[str]:
         return {p.slug for p in self.providers}
@@ -169,6 +170,37 @@ class CltSimulationResult:
     monthly_rate: Decimal | None
     first_due_date: date | None
     bank: str = ""  # bancarizadora que aprovou (parceiros que cotam em várias)
+
+
+@dataclass(frozen=True)
+class Address:
+    street: str
+    number: str
+    zip_code: str  # só dígitos
+    district: str
+    city: str
+    state: str  # UF, ex.: "SP"
+
+
+@dataclass(frozen=True)
+class BankAccount:
+    account_type: str  # "checking" | "savings" | "salary"
+    bank: str
+    branch: str
+    branch_digit: str
+    account: str
+    account_digit: str
+
+
+@dataclass(frozen=True)
+class ProposalRequest:
+    """Inclusão (digitação) da proposta a partir de uma simulação. Os dados vão só para o parceiro."""
+
+    simulation_external_id: str
+    cpf: str
+    phone: Phone
+    address: Address
+    bank_account: BankAccount
 
 
 @dataclass(frozen=True)

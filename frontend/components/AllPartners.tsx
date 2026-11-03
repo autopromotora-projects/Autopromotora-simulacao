@@ -7,6 +7,7 @@ import { isValidCpf, maskCpf, onlyDigits } from "@/lib/cpf";
 import { brl, dateBR, pct } from "@/lib/format";
 import { pollUntil, PollTimeoutError } from "@/lib/polling";
 import { CltConsentStep, type ConsultBase } from "./CltConsentStep";
+import { CltProposalForm } from "./CltProposalForm";
 import { Button, ErrorAlert, fieldErrorClass, inputClass, labelClass, Notice, Receipt } from "./ui";
 
 /** Um alvo da consulta: parceiro + instituição (cada instituição é um banco que pode aprovar). */
@@ -25,6 +26,7 @@ interface Row {
   note?: string;
   actionUrl?: string | null;
   offer?: Offer;
+  simulationId?: string;  // CLT: simulação que aceita digitação da proposta
 }
 type Patch = (p: Partial<Row>) => void;
 
@@ -202,6 +204,7 @@ type AmountMode = "disbursed_amount" | "installment_value";
 
 export function AllCltWizard() {
   const consults = useRef(new Map<string, { target: Target; consult: Consult }>());
+  const [phone, setPhone] = useState("");
   const [installments, setInstallments] = useState("24");
   const [mode, setMode] = useState<AmountMode>("disbursed_amount");
   const [amount, setAmount] = useState("");
@@ -212,6 +215,7 @@ export function AllCltWizard() {
     const targets = targetsFor(partners);
     if (!targets.length) throw NO_TARGETS;
     consults.current.clear();
+    setPhone(base.phone);
     setRows(targets.map((t) => ({ key: t.key, label: t.label, state: "pending", note: "Consultando margem na Dataprev…" })));
     void run(targets, async (t, set, signal) => {
       const created = await api.createConsult({ ...base, partner: t.partner.slug, provider: t.provider });
@@ -231,7 +235,7 @@ export function AllCltWizard() {
   async function simulate() {
     setSimulating(true);
     await run([...consults.current].map(([key, v]) => ({ key, ...v })), async ({ target: t, consult: c }, set) => {
-      set({ state: "ready", offer: undefined, note: "Simulando…" });
+      set({ state: "ready", offer: undefined, simulationId: undefined, note: "Simulando…" });
       const tables = await api.listCltFeeTables(c.partner, c.provider);
       const table = tables.find((x) => x.is_default) ?? tables[0];
       if (!table) throw new ApiError("NO_TABLE", "Sem tabela de juros disponível.");
@@ -242,6 +246,7 @@ export function AllCltWizard() {
       });
       set({
         state: "approved", note: `Margem disponível ${brl(c.available_margin)}`,
+        simulationId: t.partner.capabilities.proposal ? s.id : undefined,
         offer: {
           amount: s.disbursed_amount, bank: s.bank ?? t.label,
           caption: `${s.installments ?? term}× de ${brl(s.installment_value)}`,
@@ -266,6 +271,10 @@ export function AllCltWizard() {
   return (
     <div className="space-y-6">
       <Results rows={rows} />
+
+      {rows.map((r) => r.simulationId && (
+        <CltProposalForm key={r.simulationId} simulationId={r.simulationId} bank={r.offer?.bank ?? r.label} phone={phone} />
+      ))}
 
       <fieldset className="space-y-4">
         <legend className={labelClass}>Simular nos bancos com margem aprovada</legend>

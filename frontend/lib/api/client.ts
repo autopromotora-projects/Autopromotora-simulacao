@@ -78,4 +78,10 @@ export const api = {
     disbursed_amount: number | null;
     installment_value: number | null;
   }) => request(cltSimulationSchema, "clt/simulations", data),
+  createProposal: (data: {
+    simulation_id: string;
+    phone: string;
+    address: Record<string, string>;
+    bank_account: Record<string, string>;
+  }) => request(z.object({ id: z.string(), number: z.string() }), "clt/proposals", data),
 };
