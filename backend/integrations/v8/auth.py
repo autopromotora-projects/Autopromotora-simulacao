@@ -1,7 +1,7 @@
 """OAuth2 (password grant) da V8. Token no cache com chave própria do parceiro.
 
-As credenciais vêm do .env (registry.env_login): login() troca e-mail/senha/client_id/audience pelo token, guarda
-o token na sessão do servidor e devolve o id opaco. A senha nunca é gravada.
+As credenciais são as do operador (registry.saved_login): login() troca e-mail/senha/client_id/audience pelo token, guarda
+o token na sessão do operador e devolve o id opaco.
 """
 
 import time

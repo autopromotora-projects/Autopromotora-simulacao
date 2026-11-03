@@ -36,7 +36,8 @@ npm install
 npm run dev                               # terminal 3 — http://localhost:3000
 ```
 
-O sistema sempre fala com os parceiros reais, com as credenciais de cada um no `backend/.env` (ver `.env.example`).
+O sistema sempre fala com os parceiros reais. Cada operador entra com CPF + senha (no primeiro acesso cria a senha) e
+salva os próprios logins nos bancos, criptografados com `CREDENTIALS_KEY`; banco que ele pular fica fora das consultas.
 A página principal consulta todos os parceiros habilitados de uma vez e mostra qual banco aprovou.
 
 ## Deploy (GitHub Actions → Portainer)

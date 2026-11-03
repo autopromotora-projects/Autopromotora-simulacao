@@ -3,6 +3,7 @@ import logging
 from celery import shared_task
 from django.conf import settings
 
+from core.correlation import set_partner_session
 from integrations.base import registry
 from integrations.base.errors import ErrorCode, PartnerError
 from integrations.base.types import BalanceResult, BalanceStatus
@@ -13,8 +14,9 @@ logger = logging.getLogger(__name__)
 
 
 @shared_task
-def poll_balance_query(query_id: str, attempt: int) -> None:
-    """Polling com backoff exponencial para parceiros sem webhook."""
+def poll_balance_query(query_id: str, attempt: int, session: str = "") -> None:
+    """Polling com backoff exponencial para parceiros sem webhook. `session`: a do operador que abriu a consulta."""
+    set_partner_session(session)
     from .services import PRODUCT, apply_balance_result, polling_delay
 
     query = BalanceQuery.objects.filter(pk=query_id, status=BalanceQuery.Status.PENDING).first()
@@ -32,4 +34,4 @@ def poll_balance_query(query_id: str, attempt: int) -> None:
         apply_balance_result(query, BalanceResult(BalanceStatus.FAIL, query.cpf, query.provider,
                                                   error_code=ErrorCode.PARTNER_UNAVAILABLE))
         return
-    poll_balance_query.apply_async(args=[query_id, attempt + 1], countdown=polling_delay(attempt))
+    poll_balance_query.apply_async(args=[query_id, attempt + 1, session], countdown=polling_delay(attempt))

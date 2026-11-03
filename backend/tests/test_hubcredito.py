@@ -32,8 +32,8 @@ def envelope(value=None, errors=(), status="OK"):
 
 @pytest.fixture(autouse=True)
 def session():
-    cache.set(session_key("env"), {"token": "tok-1", "loja_id": 2701, "lojista_id": 8382}, 3600)
-    set_partner_session("env")
+    cache.set(session_key("op:1"), {"token": "tok-1", "loja_id": 2701, "lojista_id": 8382}, 3600)
+    set_partner_session("op:1")
 
 
 class HubHarness:
@@ -130,7 +130,7 @@ def test_wrong_password_and_expired_token(respx_mock):
     respx_mock.get(f"{API}/Proposta/tabelas").respond(401)
     with pytest.raises(PartnerError) as exc:
         HubCreditoFgtsAdapter(HubCreditoClient(CONFIG)).list_fee_tables("bmp")
-    assert exc.value.code == ErrorCode.PARTNER_AUTH_ERROR and cache.get(session_key("env")) is None
+    assert exc.value.code == ErrorCode.PARTNER_AUTH_ERROR and cache.get(session_key("op:1")) is None
 
 
 def test_error_inside_200_envelope_is_partner_error(respx_mock):

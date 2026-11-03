@@ -17,22 +17,45 @@ def _clean(settings):
 
 
 @pytest.fixture
-def api(client):
-    """Cliente autenticado na API interna."""
+def operator(db):
+    """Operador 1 (sessão do parceiro "op:1"), sem nenhum banco conectado."""
+    from django.contrib.auth.hashers import make_password
+
+    from core.models import Operator
+
+    return Operator.objects.create(pk=1, cpf="52998224725", password=make_password("senha-do-sistema"))
+
+
+@pytest.fixture
+def api(client, operator):
+    """Cliente autenticado na API interna e logado como o operador 1."""
+    from django.core.cache import cache
+
+    cache.set("operator:auth:tok-op", operator.pk, None)
     client.defaults["HTTP_X_INTERNAL_API_KEY"] = "test-api-key"
+    client.defaults["HTTP_X_OPERATOR_SESSION"] = "tok-op"
     return client
 
 
 @pytest.fixture
+def connect(operator):
+    """Salva o login do operador 1 em um banco: connect("v8", "u", "p", client_id="c")."""
+    from core import operators
+
+    return lambda slug, login="u", senha="p", **extras: operators.save_credential(
+        operator.pk, slug, {"login": login, "senha": senha, "extras": extras})
+
+
+@pytest.fixture
 def v8_session():
-    """Sessão do servidor (registry.ENV_SESSION) com o token "tok-1" da V8."""
+    """Sessão do operador 1 (fixture operator) com o token "tok-1" da V8."""
     from django.core.cache import cache
 
     from core.correlation import set_partner_session
     from integrations.v8.auth import session_key
 
-    cache.set(session_key("env"), "tok-1", 3600)
-    set_partner_session("env")
+    cache.set(session_key("op:1"), "tok-1", 3600)
+    set_partner_session("op:1")
 
 
 @pytest.fixture

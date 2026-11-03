@@ -25,6 +25,7 @@ class V8Config:
     timeout: float = 30.0
     webhook_secret: str = ""
     provider_uppercase: bool = False
+    audience: str = ""  # igual para todos os operadores; fica no .env
 
     @classmethod
     def from_env(cls) -> "V8Config":
@@ -35,6 +36,7 @@ class V8Config:
             timeout=env.float("V8_TIMEOUT_SECONDS", default=d.timeout),
             webhook_secret=env("V8_WEBHOOK_SECRET", default=""),
             provider_uppercase=env.bool("V8_PROVIDER_UPPERCASE", default=False),
+            audience=env("V8_AUDIENCE", default="").strip(),
         )
 
 

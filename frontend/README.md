@@ -35,7 +35,8 @@ npm run build && npm start
 - **Página única** (`app/page.tsx` → `components/AllPartners.tsx`): escolha FGTS ou CLT; a consulta vai para
   todos os parceiros habilitados e cada instituição deles ao mesmo tempo. Cada banco vira uma linha
   (consultando / aprovado / não aprovado, com o motivo do parceiro) e a melhor oferta aparece no comprovante,
-  com o banco aprovado. As credenciais dos parceiros ficam no `.env` do backend; a página não pede login.
+  com o banco aprovado. Antes, `components/OperatorGate.tsx` pede CPF + senha do operador e os logins dos bancos (cada um pode ser pulado;
+a tela some quando todos já têm login e volta pelo botão "Bancos"). A sessão fica num cookie httpOnly do BFF.
   - **FGTS**: só o CPF. Onde há saldo, simula na hora com a tabela padrão e o máximo de parcelas do parceiro.
     Polling após 3s, backoff ×1,5 até 10s, timeout de 3 min (`lib/polling.ts`).
   - **CLT**: dados do cliente e aceite do termo uma vez (`CltConsentStep`; dispositivo via `lib/device.ts`).

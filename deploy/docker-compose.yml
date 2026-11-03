@@ -13,11 +13,13 @@ x-backend: &backend
     DATABASE_URL: postgres://simulacoes:${POSTGRES_PASSWORD}@postgres:5432/simulacoes
     REDIS_URL: redis://redis:6379/0
     INTERNAL_API_KEY: ${INTERNAL_API_KEY:?defina INTERNAL_API_KEY}
+    CREDENTIALS_KEY: ${CREDENTIALS_KEY:?defina CREDENTIALS_KEY}
     ENABLED_PARTNERS: ${ENABLED_PARTNERS:-v8}
     V8_WEBHOOK_SECRET: ${V8_WEBHOOK_SECRET:?defina V8_WEBHOOK_SECRET}
     V8_AUTH_URL: ${V8_AUTH_URL:-https://api.v8digital.com/oauth/token}
     V8_API_BASE_URL: ${V8_API_BASE_URL:-https://bff.v8sistema.com}
     V8_PROVIDER_UPPERCASE: ${V8_PROVIDER_UPPERCASE:-false}
+    V8_AUDIENCE: ${V8_AUDIENCE:?defina V8_AUDIENCE}
 
 services:
   postgres:

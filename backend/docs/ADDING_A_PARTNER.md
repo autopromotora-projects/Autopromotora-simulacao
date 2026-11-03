@@ -89,15 +89,16 @@ Em `config/settings.py`, adicione a entrada abaixo e habilite o parceiro com `EN
 PARTNER_MODULES = {"v8": "integrations.v8", "acme": "integrations.acme"}
 ```
 
-Com `login`, o registry entra sozinho com `ACME_LOGIN`, `ACME_PASSWORD` e `ACME_<EXTRA>` do `.env` (outros nomes
-com `login_env`) no primeiro uso e de novo quando o adaptador levanta `PARTNER_AUTH_ERROR`. O token fica no cache
-sob a sessão do servidor; o adaptador a lê com `core.correlation.get_partner_session()`.
+Com `login`, o parceiro aparece na tela "Bancos" do operador, com os campos `login_labels` e `login_fields`
+(nome -> rótulo). O login salvo do operador (criptografado, `core/operators.py`) é usado pelo registry no primeiro uso
+e de novo quando o adaptador levanta `PARTNER_AUTH_ERROR`. O token fica no cache sob a sessão do operador
+(`"op:<id>"`); o adaptador a lê com `core.correlation.get_partner_session()`. Operador sem login no banco: o banco
+fica fora de `/api/partners/`.
 Veja `integrations/presenca/client.py`.
 
 ## 6. Variáveis de ambiente
 
-Use o prefixo do parceiro (`ACME_API_BASE_URL`, `ACME_CLIENT_ID`, `ACME_CLIENT_SECRET`,
-`ACME_WEBHOOK_SECRET`…) e documente-as no `.env.example`. Se o token for cacheado, use uma chave de cache
+Use o prefixo do parceiro (`ACME_API_BASE_URL`, `ACME_WEBHOOK_SECRET`…; credenciais não, são do operador) e documente-as no `.env.example`. Se o token for cacheado, use uma chave de cache
 própria (`partner:acme:access_token`).
 
 ## 7. Rodar a contract_tests

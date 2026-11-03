@@ -27,5 +27,5 @@ PARTNER = PartnerInfo(
     slug="presenca",
     name="Presença Bank",
     adapters={"clt": build_clt_adapter},
-    login=login,  # credenciais no .env: PRESENCA_LOGIN e PRESENCA_PASSWORD
+    login=login,
 )

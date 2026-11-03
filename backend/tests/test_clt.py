@@ -146,7 +146,8 @@ def consult_id(api, capture, **body):
         return create(api, **body).json()["id"]
 
 
-def test_partners_lists_clt(api, v8_fake):
+def test_partners_lists_clt(api, v8_fake, connect):
+    connect("v8")
     [v8] = api.get("/api/partners/?product=clt").json()
     assert v8["providers"] == [{"slug": "qi", "name": "QI Tech"}]
     assert v8["capabilities"]["balance_mode"] == "webhook"

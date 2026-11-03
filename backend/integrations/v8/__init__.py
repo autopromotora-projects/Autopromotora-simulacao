@@ -31,10 +31,16 @@ def register_webhook(event: str, url: str) -> None:
     build_fgts_adapter().register_webhook(WEBHOOK_PATHS[event], url)
 
 
-def login(username: str, password: str, client_id: str, audience: str) -> str:
+def login(username: str, password: str, client_id: str) -> str:
+    from integrations.base.errors import ErrorCode, PartnerError
+
     from .auth import V8Auth
 
-    return V8Auth(_config()).login(username, password, client_id, audience)
+    config = _config()
+    if not config.audience:
+        raise PartnerError(ErrorCode.PARTNER_AUTH_ERROR, original="V8_AUDIENCE vazio",
+                           message="Defina V8_AUDIENCE no .env do backend.")
+    return V8Auth(config).login(username, password, client_id, config.audience)
 
 
 PARTNER = PartnerInfo(
@@ -44,6 +50,7 @@ PARTNER = PartnerInfo(
     webhook_secret=lambda: _config().webhook_secret,
     webhook_events={"balance": "fgts", "clt-consult": "clt"},
     register_webhook=register_webhook,
-    login=login,  # credenciais no .env: V8_LOGIN (e-mail), V8_PASSWORD, V8_CLIENT_ID e V8_AUDIENCE
-    login_fields=("client_id", "audience"),
+    login=login,
+    login_labels=("E-mail", "Senha"),
+    login_fields={"client_id": "Client ID"},  # o audience vem de V8_AUDIENCE no .env
 )

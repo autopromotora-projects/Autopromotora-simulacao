@@ -32,7 +32,9 @@ def test_requires_internal_api_key(client):
     assert client.get("/api/partners/", HTTP_X_INTERNAL_API_KEY="errada").status_code == 401
 
 
-def test_partners(api, v8_fake):
+def test_partners(api, v8_fake, connect):
+    assert api.get("/api/partners/?product=fgts").json() == []  # sem login salvo: banco pulado
+    connect("v8")
     [v8] = api.get("/api/partners/?product=fgts").json()
     assert v8["slug"] == "v8" and v8["name"] == "V8 Digital"
     assert {"slug": "bms", "name": "BMS"} in v8["providers"]

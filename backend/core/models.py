@@ -61,3 +61,25 @@ class InboundWebhook(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["partner", "idempotency_key"], name="uniq_inbound_webhook"),
         ]
+
+
+class Operator(models.Model):
+    """Usuário do sistema: entra com CPF + senha (hash do django.contrib.auth.hashers)."""
+
+    cpf = models.CharField(max_length=11, unique=True)
+    password = models.CharField(max_length=128)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class PartnerCredential(models.Model):
+    """Login do operador em um banco: {"login", "senha", "extras"} em JSON, criptografado (core.operators)."""
+
+    operator = models.ForeignKey(Operator, on_delete=models.CASCADE, related_name="credentials")
+    partner = models.CharField(max_length=32)
+    secret = models.TextField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["operator", "partner"], name="uniq_partner_credential"),
+        ]

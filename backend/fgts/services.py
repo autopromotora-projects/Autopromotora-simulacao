@@ -6,6 +6,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.db import IntegrityError, transaction
 
+from core.correlation import get_partner_session
 from core.errors import AppError
 from integrations.base import registry
 from integrations.base.errors import MESSAGES, ErrorCode, PartnerError
@@ -77,7 +78,7 @@ def _start(query: BalanceQuery, adapter) -> None:
     if result.status == BalanceStatus.PENDING and adapter.capabilities.balance_mode == BalanceMode.POLLING:
         from .tasks import poll_balance_query
 
-        poll_balance_query.apply_async(args=[str(query.pk), 1], countdown=polling_delay(0))
+        poll_balance_query.apply_async(args=[str(query.pk), 1, get_partner_session()], countdown=polling_delay(0))
     query.refresh_from_db()
 
 

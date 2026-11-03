@@ -29,10 +29,10 @@ MARGIN = {"valorMargemDisponivel": 1578.24, "valorMargemBase": 1924.42, "registr
 
 @pytest.fixture(autouse=True)
 def session():
-    """Sessão do servidor (registry.ENV_SESSION), como depois do login pelo .env."""
-    cache.set(session_key("env"), "jwt-1", 3600)
-    set_partner_session("env")
-    yield "env"
+    """Sessão do operador 1 (fixture operator), já com o token da Presença."""
+    cache.set(session_key("op:1"), "jwt-1", 3600)
+    set_partner_session("op:1")
+    yield "op:1"
     set_partner_session("")
 
 
@@ -167,11 +167,10 @@ def test_expired_session_asks_login_again(respx_mock):
     assert exc.value.code == ErrorCode.PARTNER_AUTH_ERROR
 
 
-def test_api_flow_with_fake(api, settings, presenca_fake, monkeypatch):
+def test_api_flow_with_fake(api, settings, presenca_fake, connect):
     settings.ENABLED_PARTNERS = ["v8", "presenca"]
-    cache.clear()  # sem token: o primeiro uso entra pelo .env
-    monkeypatch.setenv("PRESENCA_LOGIN", "u")
-    monkeypatch.setenv("PRESENCA_PASSWORD", "x")
+    cache.delete(session_key("op:1"))  # sem token: o primeiro uso entra com o login salvo do operador
+    connect("presenca", "u", "x")
     consult = api.post("/api/clt/consults/", {
         "partner": "presenca", "cpf": CPF, "name": "Fulano de Tal", "gender": "female", "birth_date": "1990-01-31",
         "email": "f@example.com", "phone": "(11) 98765-4321", "consent_accepted": True,

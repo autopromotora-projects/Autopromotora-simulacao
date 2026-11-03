@@ -18,6 +18,17 @@ export const partnerSchema = z.object({
   }),
 });
 
+export const meSchema = z.object({
+  cpf_masked: z.string(),
+  partners: z.array(z.object({
+    slug: z.string(),
+    name: z.string(),
+    login_labels: z.object({ login: z.string(), senha: z.string() }),
+    login_fields: z.array(z.object({ name: z.string(), label: z.string() })),
+    connected: z.boolean(),
+  })),
+});
+
 export const balanceStatusSchema = z.enum(["pending", "success", "fail"]);
 
 export const balanceQueryCreatedSchema = z.object({ id: z.string(), status: balanceStatusSchema });
@@ -95,6 +106,7 @@ export const cltSimulationSchema = z.object({
 export const apiErrorSchema = z.object({ error: z.object({ code: z.string(), message: z.string() }) });
 
 export type Partner = z.infer<typeof partnerSchema>;
+export type Me = z.infer<typeof meSchema>;
 export type BalanceMode = z.infer<typeof balanceModeSchema>;
 export type BalanceQuery = z.infer<typeof balanceQuerySchema>;
 export type Installment = z.infer<typeof installmentSchema>;

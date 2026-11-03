@@ -29,5 +29,6 @@ PARTNER = PartnerInfo(
     slug="hubcredito",
     name="Hub de Crédito",
     adapters={"fgts": build_fgts_adapter, "clt": build_clt_adapter},
-    login=login,  # credenciais no .env: HUBCREDITO_LOGIN e HUBCREDITO_PASSWORD
+    login=login,
+    login_labels=("Usuário", "Senha"),
 )

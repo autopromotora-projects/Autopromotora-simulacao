@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   apiErrorSchema, balanceQueryCreatedSchema, balanceQuerySchema, cltFeeTableSchema, cltSimulationSchema, consultSchema,
-  feeTableSchema, partnerSchema, simulationSchema,
+  feeTableSchema, meSchema, partnerSchema, simulationSchema,
 } from "./schemas";
 
 export class ApiError extends Error {
@@ -35,7 +35,13 @@ async function request<T extends z.ZodType>(schema: T, path: string, body?: unkn
   return parsed.data;
 }
 
+const ok = z.object({});
+
 export const api = {
+  login: (data: { cpf: string; password: string; create: boolean }) => request(ok, "auth/login", data),
+  logout: () => request(ok, "auth/logout", {}),
+  me: () => request(meSchema, "auth/me"),
+  connectPartner: (slug: string, data: Record<string, string>) => request(ok, `auth/partners/${slug}`, data),
   listPartners: (product = "fgts") => request(z.array(partnerSchema), `partners?product=${product}`),
   createBalanceQuery: (data: { partner: string; provider: string | null; cpf: string }) =>
     request(balanceQueryCreatedSchema, "fgts/balance-queries", data),

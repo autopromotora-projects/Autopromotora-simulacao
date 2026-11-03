@@ -1,7 +1,7 @@
 """Cliente HTTP da Presença Bank: sessão do usuário (JWT em cache), IntegrationLog e erros normalizados.
 
-As credenciais vêm do .env (registry.env_login): login() troca login/senha pelo JWT, guarda o JWT no
-cache e devolve só um id de sessão opaco. A senha nunca é gravada.
+As credenciais são as do operador (registry.saved_login): login() troca login/senha pelo JWT, guarda o JWT no
+cache e devolve só um id de sessão opaco.
 """
 
 import time

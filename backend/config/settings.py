@@ -63,6 +63,8 @@ STATIC_URL = "static/"
 
 # --- API interna -------------------------------------------------------------
 INTERNAL_API_KEY = env("INTERNAL_API_KEY", default="")
+# Chave Fernet dos logins dos operadores nos bancos (core.operators). Trocar a chave invalida os logins salvos.
+CREDENTIALS_KEY = env("CREDENTIALS_KEY", default="")
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [],

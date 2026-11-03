@@ -11,3 +11,4 @@ CELERY_BROKER_URL = "memory://"
 INTERNAL_API_KEY = "test-api-key"
 ENABLED_PARTNERS = ["v8"]
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+CREDENTIALS_KEY = "0A4XXOSFVxF8ckOxTUB0CsriLCvrbEO_KCHbj0ioIrs="

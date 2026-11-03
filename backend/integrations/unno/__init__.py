@@ -30,7 +30,7 @@ PARTNER = PartnerInfo(
     name="Unno",
     adapters={"fgts": build_fgts_adapter, "clt": build_clt_adapter},
     # api-key do portal Unno (Configurações > Integrações > API keys), scopes proposals:write e users:read.
-    login=login,  # credenciais no .env: UNNO_CLIENT_ID, UNNO_CLIENT_SECRET e UNNO_OPERATOR_CPF
-    login_env=("UNNO_CLIENT_ID", "UNNO_CLIENT_SECRET"),
-    login_fields=("operator_cpf",),
+    login=login,
+    login_labels=("Client ID", "Client Secret"),
+    login_fields={"operator_cpf": "CPF do operador no Unno"},
 )
