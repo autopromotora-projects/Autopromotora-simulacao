@@ -93,6 +93,7 @@ PARTNER_MODULES = {
     "c6": "integrations.c6",
     "unno": "integrations.unno",
     "lotus": "integrations.lotus",
+    "prata": "integrations.prata",
 }
 ENABLED_PARTNERS = [s.strip() for s in env.list("ENABLED_PARTNERS", default=["v8"]) if s.strip()]  # "v8, unno" também vale
 
