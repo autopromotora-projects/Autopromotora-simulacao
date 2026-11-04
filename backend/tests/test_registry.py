@@ -1,30 +1,7 @@
 import pytest
 
 from integrations.base import registry
-from integrations.base.contract_tests import FgtsAdapterContract
-from integrations.base.types import BalanceMode
-
-from .adapters import MemoryAdapter, MemoryHarness, partner
-
-
-class TestSyncAdapterContract(FgtsAdapterContract):
-    @pytest.fixture
-    def adapter(self):
-        return MemoryAdapter(BalanceMode.SYNC)
-
-    @pytest.fixture
-    def harness(self):
-        return MemoryHarness()
-
-
-class TestPollingAdapterContract(FgtsAdapterContract):
-    @pytest.fixture
-    def adapter(self):
-        return MemoryAdapter(BalanceMode.POLLING)
-
-    @pytest.fixture
-    def harness(self):
-        return MemoryHarness()
+from integrations.base.registry import PartnerInfo
 
 
 def test_registry_unknown_or_disabled_partner(settings):
@@ -37,13 +14,13 @@ def test_registry_unknown_or_disabled_partner(settings):
 
 def test_registry_overrides_and_product_filter(settings):
     settings.ENABLED_PARTNERS = []
-    adapter = MemoryAdapter(BalanceMode.SYNC)
-    registry.overrides["mem"] = partner("mem", adapter)
-    assert [p.slug for p in registry.partners_for("fgts")] == ["mem"]
-    assert registry.partners_for("clt") == []
-    assert registry.get_adapter("fgts", "mem") is adapter
+    adapter = object()
+    registry.overrides["mem"] = PartnerInfo(slug="mem", name="Mem", adapters={"clt": lambda: adapter})
+    assert [p.slug for p in registry.partners_for("clt")] == ["mem"]
+    assert registry.partners_for("outro") == []
+    assert registry.get_adapter("clt", "mem") is adapter
     with pytest.raises(registry.PartnerNotAvailable):
-        registry.get_adapter("clt", "mem")
+        registry.get_adapter("outro", "mem")
 
 
 def test_saved_login_on_first_use_and_after_expiry(connect):
@@ -51,7 +28,6 @@ def test_saved_login_on_first_use_and_after_expiry(connect):
 
     from core.correlation import get_partner_session, set_partner_session
     from integrations.base.errors import ErrorCode, PartnerError
-    from integrations.base.registry import PartnerInfo
 
     logins = []
 
@@ -68,9 +44,9 @@ def test_saved_login_on_first_use_and_after_expiry(connect):
                 raise PartnerError(ErrorCode.PARTNER_AUTH_ERROR, original="sem token")
             return "pong"
 
-    registry.overrides["acme"] = PartnerInfo(slug="acme", name="Acme", adapters={"fgts": Adapter}, login=login,
+    registry.overrides["acme"] = PartnerInfo(slug="acme", name="Acme", adapters={"clt": Adapter}, login=login,
                                              login_fields={"client_id": "Client ID"})
-    adapter = registry.get_adapter("fgts", "acme")
+    adapter = registry.get_adapter("clt", "acme")
     assert adapter.capabilities == "caps"
     set_partner_session("op:1")
     with pytest.raises(PartnerError) as exc:  # operador pulou o banco

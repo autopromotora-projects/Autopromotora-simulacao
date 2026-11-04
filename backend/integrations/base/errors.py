@@ -21,8 +21,8 @@ class ErrorCode(StrEnum):
 MESSAGES = {
     ErrorCode.PARTNER_AUTH_ERROR: "Falha de autenticação com o parceiro. Tente novamente mais tarde.",
     ErrorCode.PARTNER_UNAVAILABLE: "O parceiro está indisponível no momento. Tente novamente em alguns minutos.",
-    ErrorCode.CLIENT_NOT_AUTHORIZED: "O cliente não autorizou a instituição financeira no app FGTS.",
-    ErrorCode.INSUFFICIENT_BALANCE: "O cliente não possui saldo FGTS suficiente para a operação.",
+    ErrorCode.CLIENT_NOT_AUTHORIZED: "O cliente não autorizou a consulta na instituição financeira.",
+    ErrorCode.INSUFFICIENT_BALANCE: "O cliente não possui margem suficiente para a operação.",
     ErrorCode.CREDIT_REJECTED: "O cliente não foi aprovado na análise de crédito.",
     ErrorCode.INVALID_REQUEST: "Os dados enviados ao parceiro são inválidos.",
     ErrorCode.UNKNOWN: "Não foi possível concluir a operação com o parceiro.",

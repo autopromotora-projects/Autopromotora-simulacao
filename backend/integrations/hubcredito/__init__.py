@@ -1,4 +1,4 @@
-"""Parceiro Hub de Crédito (FGTS e CLT). Os imports ficam dentro das fábricas: nada da Hub é carregado sem uso."""
+"""Parceiro Hub de Crédito (CLT). Os imports ficam dentro das fábricas: nada da Hub é carregado sem uso."""
 
 from integrations.base.registry import PartnerInfo
 
@@ -7,12 +7,6 @@ def _client():
     from .client import HubCreditoClient, HubCreditoConfig
 
     return HubCreditoClient(HubCreditoConfig.from_env())
-
-
-def build_fgts_adapter():
-    from .fgts_adapter import HubCreditoFgtsAdapter
-
-    return HubCreditoFgtsAdapter(_client())
 
 
 def build_clt_adapter():
@@ -28,7 +22,7 @@ def login(login: str, password: str) -> str:
 PARTNER = PartnerInfo(
     slug="hubcredito",
     name="Hub de Crédito",
-    adapters={"fgts": build_fgts_adapter, "clt": build_clt_adapter},
+    adapters={"clt": build_clt_adapter},
     login=login,
     login_labels=("Usuário", "Senha"),
 )

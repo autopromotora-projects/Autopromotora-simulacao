@@ -17,7 +17,6 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "core",
-    "fgts",
     "clt",
 ]
 
@@ -98,14 +97,8 @@ ENABLED_PARTNERS = [s.strip() for s in env.list("ENABLED_PARTNERS", default=["v8
 
 # Handler de domínio que recebe os eventos de webhook normalizados de cada produto.
 PRODUCT_WEBHOOK_HANDLERS = {
-    "fgts": "fgts.services.handle_webhook_event",
     "clt": "clt.services.handle_webhook_event",
 }
-
-# Polling (parceiros sem webhook): backoff exponencial limitado.
-BALANCE_POLLING_BASE_DELAY_SECONDS = env.int("BALANCE_POLLING_BASE_DELAY_SECONDS", default=5)
-BALANCE_POLLING_MAX_DELAY_SECONDS = env.int("BALANCE_POLLING_MAX_DELAY_SECONDS", default=300)
-BALANCE_POLLING_MAX_ATTEMPTS = env.int("BALANCE_POLLING_MAX_ATTEMPTS", default=20)
 
 # --- Logging -----------------------------------------------------------------
 LOGGING = {

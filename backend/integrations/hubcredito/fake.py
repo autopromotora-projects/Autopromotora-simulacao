@@ -1,6 +1,5 @@
 """Fake só para os testes: o adaptador real falando com um cliente em memória.
 
-FGTS: CPF que começa com 9 -> sem adesão ao saque-aniversário (fail); 8 -> saldo insuficiente.
 CLT:  9 -> cliente não elegível (fail); 8 -> sem ofertas na simulação.  7 -> Hub indisponível.
 Login: qualquer um; senha "errada" é recusada.
 """
@@ -14,35 +13,7 @@ from django.core.cache import cache
 from core.correlation import partner_session_for_login
 from integrations.base.errors import ErrorCode, PartnerError
 
-from .client import HubCreditoClient, error_from_response, session_key
-
-TABLES = [  # formato de GET /Proposta/tabelas
-    {"id": 4999, "descricao": "MEGA POWER", "tipoOperacao": "CP", "ativo": True},
-    {"id": 4998, "descricao": "SONHO DO CORBAN", "tipoOperacao": "CP", "ativo": True},
-    {"id": 4997, "descricao": "INATIVA", "tipoOperacao": "CP", "ativo": False},
-]
-
-
-def simulations(cpf: str) -> list[dict]:
-    """Formato de POST /proposta/simulacaoFGTSBancarizador: uma simulação por tabela ativa."""
-    year = date.today().year + 1
-    amort = [Decimal(400) - Decimal("35.5") * i for i in range(7)]
-    out = []
-    for order, (table, rate) in enumerate([(TABLES[0], Decimal("1.79")), (TABLES[1], Decimal("1.99"))]):
-        pago = [(a * (1 - rate / 100 * (i + 1))).quantize(Decimal("0.01")) for i, a in enumerate(amort)]
-        bruto = sum(pago)
-        out.append({
-            "simulacaoId": str(uuid.uuid5(uuid.NAMESPACE_OID, f"{cpf}-{table['id']}")), "financeira": "Hub Crédito",
-            "nomeTabela": table["descricao"], "tabelaComercial": table["id"], "valorTac": Decimal("50"),
-            "quantidadeParcelas": len(amort), "valorbruto": bruto, "valorCliente": bruto - 50,
-            "valorBloqueado": sum(amort), "valorCustoEmissao": 0, "permiteAlterarParcelas": True,
-            "hasError": False, "errorMessage": "", "splitComoServico": False, "ordenacao": order,
-            "parcelas": [{"dataVencimento": f"{year + i}-04-01T00:00:00", "amortizacao": a, "valorPago": p,
-                          "valorParcela": p, "juros": a - p, "taxaFinanciamento": rate}
-                         for i, (a, p) in enumerate(zip(amort, pago))],
-        })
-    return out
-
+from .client import HubCreditoClient, session_key
 
 MARGIN = Decimal("2000")
 CLT_TABLES = [(9500, 1, 6, Decimal("5.71")), (9501, 7, 12, Decimal("4.78")), (9502, 13, 18, Decimal("3.9")),
@@ -89,15 +60,6 @@ class FakeHubCreditoClient(HubCreditoClient):
         cpf = str(json.get("cpfCliente") or json.get("cpf") or path.rsplit("/", 1)[1].zfill(11))
         if cpf.startswith("7"):
             raise PartnerError(ErrorCode.PARTNER_UNAVAILABLE, original="fake: indisponível")
-        if path == "/proposta/simulacaoFGTSBancarizador":
-            if cpf.startswith("9"):
-                raise error_from_response(400, {"errors": [
-                    "Trabalhador não possui adesão ao saque aniversário vigente na data corrente."]})
-            if cpf.startswith("8"):
-                raise error_from_response(400, {"errors": ["Cliente sem saldo disponível."]})
-            return simulations(cpf)
-        if path == "/Proposta/tabelas":
-            return TABLES
         if path == "/presimulacao":
             return {"id": int(cpf), "cpf": cpf, "idStatus": 0, "status": "Pendente"}
         if path.startswith("/presimulacao/"):

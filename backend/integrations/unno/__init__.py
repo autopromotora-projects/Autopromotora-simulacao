@@ -1,4 +1,4 @@
-"""Parceiro Unno (FGTS e CLT). Os imports ficam dentro das fábricas: nada do Unno é carregado sem uso."""
+"""Parceiro Unno (CLT). Os imports ficam dentro das fábricas: nada do Unno é carregado sem uso."""
 
 from integrations.base.registry import PartnerInfo
 
@@ -7,12 +7,6 @@ def _client():
     from .client import UnnoClient, UnnoConfig
 
     return UnnoClient(UnnoConfig.from_env())
-
-
-def build_fgts_adapter():
-    from .fgts_adapter import UnnoFgtsAdapter
-
-    return UnnoFgtsAdapter(_client())
 
 
 def build_clt_adapter():
@@ -28,7 +22,7 @@ def login(login: str, password: str, operator_cpf: str) -> str:
 PARTNER = PartnerInfo(
     slug="unno",
     name="Unno",
-    adapters={"fgts": build_fgts_adapter, "clt": build_clt_adapter},
+    adapters={"clt": build_clt_adapter},
     # api-key do portal Unno (Configurações > Integrações > API keys), scopes proposals:write e users:read.
     login=login,
     login_labels=("Client ID", "Client Secret"),

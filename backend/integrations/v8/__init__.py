@@ -9,13 +9,6 @@ def _config():
     return V8Config.from_env()
 
 
-def build_fgts_adapter():
-    from .client import V8Client
-    from .fgts_adapter import V8FgtsAdapter
-
-    return V8FgtsAdapter(V8Client(_config()))
-
-
 def build_clt_adapter():
     from .client import V8Client
     from .clt_adapter import V8CltAdapter
@@ -24,11 +17,11 @@ def build_clt_adapter():
 
 
 # Evento da nossa URL de webhook -> rota de registro na V8 (POST /user/webhook/<rota>).
-WEBHOOK_PATHS = {"balance": "balance", "clt-consult": "private-consignment/consult"}
+WEBHOOK_PATHS = {"clt-consult": "private-consignment/consult"}
 
 
 def register_webhook(event: str, url: str) -> None:
-    build_fgts_adapter().register_webhook(WEBHOOK_PATHS[event], url)
+    build_clt_adapter().register_webhook(WEBHOOK_PATHS[event], url)
 
 
 def login(username: str, password: str, client_id: str) -> str:
@@ -41,9 +34,9 @@ def login(username: str, password: str, client_id: str) -> str:
 PARTNER = PartnerInfo(
     slug="v8",
     name="V8 Digital",
-    adapters={"fgts": build_fgts_adapter, "clt": build_clt_adapter},
+    adapters={"clt": build_clt_adapter},
     webhook_secret=lambda: _config().webhook_secret,
-    webhook_events={"balance": "fgts", "clt-consult": "clt"},
+    webhook_events={"clt-consult": "clt"},
     register_webhook=register_webhook,
     login=login,
     login_labels=("E-mail", "Senha"),

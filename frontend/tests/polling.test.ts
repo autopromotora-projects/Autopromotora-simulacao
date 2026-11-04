@@ -7,13 +7,13 @@ import { server, url } from "./msw";
 const ID = "ae371fc1-54f2-469c-9639-d9941f617f5a";
 const query = (status: string) => ({
   id: ID, partner: "p1", provider: "x", cpf_masked: "529.***.***-25", status,
-  amount: status === "success" ? "100.00" : null, installments: [], error: null,
+  available_margin: status === "success" ? "100.00" : null, limits: null, error: null,
 });
 
 /** Responde com a sequência de status dada (repete o último) e registra o instante de cada chamada. */
 function mockStatuses(...statuses: string[]) {
   const calls: number[] = [];
-  server.use(http.get(url(`fgts/balance-queries/${ID}`), () => {
+  server.use(http.get(url(`clt/consults/${ID}`), () => {
     calls.push(Date.now());
     return HttpResponse.json(query(statuses[Math.min(calls.length - 1, statuses.length - 1)]));
   }));
@@ -21,12 +21,12 @@ function mockStatuses(...statuses: string[]) {
 }
 
 const poll = (signal?: AbortSignal) =>
-  pollUntil(() => api.getBalanceQuery(ID), (q) => q.status !== "pending", { signal });
+  pollUntil(() => api.getConsult(ID), (q) => q.status !== "pending", { signal });
 
 beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] }));
 afterEach(() => vi.useRealTimers());
 
-describe("pollUntil + getBalanceQuery", () => {
+describe("pollUntil + getConsult", () => {
   it("espera 3s, aplica backoff de 1,5x e para no primeiro status final", async () => {
     const calls = mockStatuses("pending", "pending", "success");
     const start = Date.now();
@@ -34,7 +34,7 @@ describe("pollUntil + getBalanceQuery", () => {
     await vi.advanceTimersByTimeAsync(3000 + 4500 + 6750);
     const result = await promise;
     expect(result.status).toBe("success");
-    expect(result.amount).toBe(100);
+    expect(result.available_margin).toBe(100);
     expect(calls.map((t) => t - start)).toEqual([3000, 7500, 14250]);
   });
 
@@ -57,7 +57,7 @@ describe("pollUntil + getBalanceQuery", () => {
   });
 
   it("propaga erro de rede como ApiError NETWORK_ERROR", async () => {
-    server.use(http.get(url(`fgts/balance-queries/${ID}`), () => HttpResponse.error()));
+    server.use(http.get(url(`clt/consults/${ID}`), () => HttpResponse.error()));
     const promise = poll();
     const assertion = expect(promise).rejects.toMatchObject({ code: "NETWORK_ERROR" });
     await vi.advanceTimersByTimeAsync(3000);
@@ -65,7 +65,7 @@ describe("pollUntil + getBalanceQuery", () => {
   });
 
   it("propaga o erro do backend com code e message", async () => {
-    server.use(http.get(url(`fgts/balance-queries/${ID}`), () =>
+    server.use(http.get(url(`clt/consults/${ID}`), () =>
       HttpResponse.json({ error: { code: "NOT_FOUND", message: "Recurso não encontrado." } }, { status: 404 })));
     const promise = poll();
     const assertion = expect(promise).rejects.toEqual(new ApiError("NOT_FOUND", "Recurso não encontrado.", 404));

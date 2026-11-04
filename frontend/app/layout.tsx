@@ -7,7 +7,7 @@ const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: 
 
 export const metadata: Metadata = {
   title: "Simulações",
-  description: "Simulação de Saque-Aniversário FGTS e Crédito Privado CLT em todos os parceiros de uma vez",
+  description: "Simulação de Crédito Privado CLT em todos os parceiros de uma vez",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

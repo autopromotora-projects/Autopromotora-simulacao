@@ -74,3 +74,6 @@ class V8CltAdapter(CltAdapter):
 
     def parse_webhook(self, event, payload):
         return webhooks.parse(event, payload)
+
+    def register_webhook(self, path: str, url: str) -> None:
+        self.client.request(f"webhook.register.{path}", "POST", f"/user/webhook/{path}", json={"url": url})

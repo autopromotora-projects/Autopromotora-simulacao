@@ -8,13 +8,11 @@ from django.core.cache import cache
 from core.correlation import set_partner_session
 from core.models import IntegrationLog
 from integrations.base.clt_contract_tests import CltAdapterContract, consult_request
-from integrations.base.contract_tests import FgtsAdapterContract
 from integrations.base.errors import ErrorCode, PartnerError
-from integrations.base.types import BalanceStatus, CltSimulationRequest, SimulationRequest
+from integrations.base.types import CltSimulationRequest
 from integrations.hubcredito.client import HubCreditoClient, HubCreditoConfig, session_key
 from integrations.hubcredito.clt_adapter import HubCreditoCltAdapter
-from integrations.hubcredito.fake import MARGIN, TABLES, FakeHubCreditoClient, clt_offers, simulations
-from integrations.hubcredito.fgts_adapter import HubCreditoFgtsAdapter
+from integrations.hubcredito.fake import MARGIN, FakeHubCreditoClient, clt_offers
 
 from .helpers import make_cpf
 
@@ -22,7 +20,6 @@ pytestmark = pytest.mark.django_db
 CONFIG = HubCreditoConfig(api_base_url="https://hub.test/api")
 API = CONFIG.api_base_url
 CPFS = {"success": make_cpf("529982247"), "fail": make_cpf("900000001"), "unavailable": make_cpf("700000001")}
-SIM_URL = f"{API}/proposta/simulacaoFGTSBancarizador"
 
 
 def envelope(value=None, errors=(), status="OK"):
@@ -34,81 +31,6 @@ def envelope(value=None, errors=(), status="OK"):
 def session():
     cache.set(session_key("op:1"), {"token": "tok-1", "loja_id": 2701, "lojista_id": 8382}, 3600)
     set_partner_session("op:1")
-
-
-class HubHarness:
-    provider = "bmp"
-
-    def __init__(self, respx_mock):
-        self.mock = respx_mock
-
-    def cpf(self, outcome):
-        return CPFS[outcome]
-
-    def arrange(self, outcome, cpf, provider):
-        route = self.mock.post(SIM_URL)
-        if outcome == "unavailable":
-            route.respond(503, text="Service Unavailable")
-        elif outcome == "fail":
-            route.respond(400, json=envelope(errors=[
-                "Trabalhador não possui adesão ao saque aniversário vigente na data corrente."], status="BadRequest"))
-        else:
-            route.respond(json=envelope(simulations(cpf)))
-
-    def arrange_catalog(self, provider):
-        self.mock.get(f"{API}/Proposta/tabelas").respond(json=envelope(TABLES))
-
-    def webhook(self, outcome, cpf, provider):
-        raise AssertionError("Hub é síncrona")
-
-
-class TestHubCreditoContract(FgtsAdapterContract):
-    @pytest.fixture
-    def adapter(self):
-        return HubCreditoFgtsAdapter(HubCreditoClient(CONFIG))
-
-    @pytest.fixture
-    def harness(self, respx_mock):
-        return HubHarness(respx_mock)
-
-
-class FakeHarness(HubHarness):
-    def __init__(self):
-        pass
-
-    def arrange(self, outcome, cpf, provider):
-        pass
-
-    def arrange_catalog(self, provider):
-        pass
-
-
-class TestHubCreditoFakeContract(FgtsAdapterContract):
-    @pytest.fixture
-    def adapter(self):
-        return HubCreditoFgtsAdapter(FakeHubCreditoClient(CONFIG))
-
-    @pytest.fixture
-    def harness(self):
-        return FakeHarness()
-
-
-def test_flow_sends_loja_and_picks_table(respx_mock):
-    HubHarness(respx_mock).arrange("success", CPFS["success"], "bmp")
-    adapter = HubCreditoFgtsAdapter(HubCreditoClient(CONFIG))
-    balance = adapter.start_balance_query(CPFS["success"], "bmp")
-    assert balance.status == BalanceStatus.SUCCESS
-    assert balance.amount == sum(i.amount for i in balance.installments)
-    body = json.loads(respx_mock.calls[-1].request.content)
-    assert body == {"cpfCliente": CPFS["success"], "lojaId": 2701, "bancarizador": "BMP"}
-    assert respx_mock.calls[-1].request.headers["Authorization"] == "Bearer tok-1"
-
-    result = adapter.simulate(SimulationRequest(CPFS["success"], "bmp", None, "4998", Decimal(0), ()))
-    assert result.monthly_rate == Decimal("1.99") and result.available_balance == result.emission_amount - 50
-    with pytest.raises(PartnerError) as exc:
-        adapter.simulate(SimulationRequest(CPFS["success"], "bmp", None, "1", Decimal(0), ()))
-    assert exc.value.code == ErrorCode.INVALID_REQUEST
-    assert CPFS["success"] not in str(list(IntegrationLog.objects.values_list("request_body", "response_body")))
 
 
 def test_login_stores_token_and_first_store(respx_mock):
@@ -127,16 +49,10 @@ def test_wrong_password_and_expired_token(respx_mock):
         HubCreditoClient(CONFIG).login("user", "x")
     assert exc.value.code == ErrorCode.PARTNER_AUTH_ERROR
 
-    respx_mock.get(f"{API}/Proposta/tabelas").respond(401)
+    respx_mock.get(f"{API}/presimulacao/1").respond(401)
     with pytest.raises(PartnerError) as exc:
-        HubCreditoFgtsAdapter(HubCreditoClient(CONFIG)).list_fee_tables("bmp")
+        HubCreditoClient(CONFIG).request("op", "GET", "/presimulacao/1")
     assert exc.value.code == ErrorCode.PARTNER_AUTH_ERROR and cache.get(session_key("op:1")) is None
-
-
-def test_error_inside_200_envelope_is_partner_error(respx_mock):
-    respx_mock.post(SIM_URL).respond(json=envelope(errors=["Cliente sem saldo disponível."]))
-    result = HubCreditoFgtsAdapter(HubCreditoClient(CONFIG)).start_balance_query(CPFS["success"], "bmp")
-    assert result.status == BalanceStatus.FAIL and result.error_code == ErrorCode.INSUFFICIENT_BALANCE
 
 
 # --- CLT -----------------------------------------------------------------------

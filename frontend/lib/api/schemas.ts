@@ -34,39 +34,12 @@ export const balanceStatusSchema = z.enum(["pending", "success", "fail"]);
 
 export const balanceQueryCreatedSchema = z.object({ id: z.string(), status: balanceStatusSchema });
 
-export const installmentSchema = z.object({ due_date: z.string(), amount: num });
-
-export const balanceQuerySchema = z.object({
-  id: z.string(),
-  partner: z.string(),
-  provider: z.string().nullable(),
-  cpf_masked: z.string(),
-  status: balanceStatusSchema,
-  amount: nnum,
-  installments: z.array(installmentSchema),
-  error: z.object({ code: z.string(), message: z.string() }).nullable(),
-});
-
 export const feeTableSchema = z.object({
   id: z.string(),
   label: z.string(),
   monthly_rate: nnum,
   annual_rate: nnum,
   is_default: z.boolean(),
-});
-
-export const simulationSchema = z.object({
-  id: z.string(),
-  available_balance: nnum,
-  emission_amount: nnum,
-  iof: nnum,
-  tc: nnum,
-  cet: nnum,
-  annual_cet: nnum,
-  monthly_rate: nnum,
-  total_balance: nnum,
-  total_installments: z.number().int().nullable(),
-  bank: z.string().nullish(),  // bancarizadora que aprovou
 });
 
 // --- Crédito Privado CLT ---
@@ -109,10 +82,7 @@ export const apiErrorSchema = z.object({ error: z.object({ code: z.string(), mes
 export type Partner = z.infer<typeof partnerSchema>;
 export type Me = z.infer<typeof meSchema>;
 export type BalanceMode = z.infer<typeof balanceModeSchema>;
-export type BalanceQuery = z.infer<typeof balanceQuerySchema>;
-export type Installment = z.infer<typeof installmentSchema>;
 export type FeeTable = z.infer<typeof feeTableSchema>;
-export type Simulation = z.infer<typeof simulationSchema>;
 export type Consult = z.infer<typeof consultSchema>;
 export type CltFeeTable = z.infer<typeof cltFeeTableSchema>;
 export type CltSimulation = z.infer<typeof cltSimulationSchema>;

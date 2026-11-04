@@ -5,8 +5,7 @@ from decimal import Decimal
 
 from integrations.base.errors import ErrorCode, PartnerError
 from integrations.base.types import (
-    BalanceResult, BalanceStatus, CltSimulationResult, ConsultResult, FeeTable, Installment, SimulationLimits,
-    SimulationResult,
+    BalanceStatus, CltSimulationResult, ConsultResult, FeeTable, SimulationLimits,
 )
 
 # Trecho da mensagem da V8 (minúsculo) -> código normalizado. Primeiro que casar vence.
@@ -51,95 +50,8 @@ def error_from_response(status: int, body) -> PartnerError:
     return PartnerError(code, original=f"HTTP {status}: {original}")
 
 
-# VERIFICAR COM V8: a doc de saldo usa "BMS"/"GIROTECH" (maiúsculas); a de simulação e os
-# webhooks usam "bms"/"qi"/"cartos" (minúsculas). Controlado por V8_PROVIDER_UPPERCASE.
-def provider_out(slug: str, uppercase: bool) -> str:
-    return slug.upper() if uppercase else slug.lower()
-
-
-def provider_in(value: str | None) -> str | None:
-    return value.lower() if value else None
-
-
 def dec(value) -> Decimal | None:
     return None if value is None or value == "" else Decimal(str(value))
-
-
-def percent_from_fraction(value) -> Decimal | None:
-    v = dec(value)
-    return None if v is None else v * 100
-
-
-def installments(items) -> tuple[Installment, ...]:
-    return tuple(
-        Installment(date.fromisoformat(str(i["dueDate"])[:10]), dec(i["amount"]).quantize(Decimal("0.01")))
-        for i in items or []
-    )
-
-
-def balance_from_webhook(payload: dict) -> BalanceResult:
-    cpf = str(payload.get("documentNumber") or "")
-    provider = provider_in(payload.get("provider"))
-    if payload.get("type") == "balance.status.received.fail":
-        message = payload.get("errorMessage") or ""
-        return BalanceResult(
-            BalanceStatus.FAIL, cpf, provider,
-            error_code=code_from_message(message), error_message=message,
-        )
-    # VERIFICAR COM V8: exemplos antigos do webhook não trazem balanceId/installments.
-    return BalanceResult(
-        BalanceStatus.SUCCESS, cpf, provider,
-        external_id=payload.get("balanceId"),
-        amount=dec(payload.get("balance")),
-        installments=installments(payload.get("installments")),
-    )
-
-
-_LISTING_STATUS = {"success": BalanceStatus.SUCCESS, "fail": BalanceStatus.FAIL, "error": BalanceStatus.FAIL}
-
-
-def balance_from_listing(item: dict | None, cpf: str, provider: str | None) -> BalanceResult:
-    if not item:
-        return BalanceResult(BalanceStatus.PENDING, cpf, provider)
-    status = _LISTING_STATUS.get(str(item.get("status", "")).lower(), BalanceStatus.PENDING)
-    if status == BalanceStatus.FAIL:
-        message = error_message_of(item.get("statusInfo")) or str(item.get("statusInfo") or "")
-        return BalanceResult(status, cpf, provider, external_id=item.get("id"),
-                             error_code=code_from_message(message), error_message=message)
-    return BalanceResult(
-        status, cpf, provider,
-        external_id=item.get("id"),
-        amount=dec(item.get("amount")),
-        installments=installments(item.get("periods")),
-    )
-
-
-def fee_table(item: dict) -> FeeTable:
-    fees = item["simulation_fees"]
-    return FeeTable(
-        id=fees["id_simulation_fees"],
-        label=fees.get("label") or "",
-        # VERIFICAR COM V8: monthly_interest_rates vem em % (1.8) e annual_interest_fees em fração (0.2387).
-        monthly_rate=dec(fees.get("monthly_interest_rates")),
-        annual_rate=percent_from_fraction(fees.get("annual_interest_fees")),
-        is_default=bool(item.get("default")),
-    )
-
-
-def simulation(data: dict) -> SimulationResult:
-    return SimulationResult(
-        external_id=data.get("id"),
-        available_balance=dec(data.get("availableBalance")),
-        emission_amount=dec(data.get("emissionAmount")),
-        iof=dec(data.get("iof")),
-        tc=dec(data.get("tc")),
-        # VERIFICAR COM V8: cet/annualCet parecem frações (0.04 / 0.54) e "tax" a taxa mensal em % (1.8).
-        cet=percent_from_fraction(data.get("cet")),
-        annual_cet=percent_from_fraction(data.get("annualCet")),
-        monthly_rate=dec(data.get("tax")),
-        total_balance=dec(data.get("totalBalance")),
-        total_installments=data.get("totalInstallments"),
-    )
 
 
 # --- Crédito Privado CLT -----------------------------------------------------
@@ -175,7 +87,7 @@ def clt_fee_table(item: dict) -> FeeTable:
     return FeeTable(
         id=item["id"],
         label=item.get("slug") or "",
-        # VERIFICAR COM V8: monthly_interest_rate (string) assumido em % (ex.: "1.8"), como no FGTS.
+        # VERIFICAR COM V8: monthly_interest_rate (string) assumido em % (ex.: "1.8").
         monthly_rate=dec(item.get("monthly_interest_rate")),
         annual_rate=None,
         installment_options=tuple(sorted(int(n) for n in item.get("number_of_installments") or [])),

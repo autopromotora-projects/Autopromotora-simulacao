@@ -1,8 +1,7 @@
 # Simulações — crédito consignado multi-parceiro
 
-Plataforma de simulação de crédito integrada a vários bancos/parceiros. Hoje ela cobre, via V8 Digital, a
-**simulação do Saque-Aniversário FGTS** (`/`) e a **simulação do Crédito Privado CLT** (`/clt`). A
-arquitetura já está preparada para novos parceiros e produtos.
+Plataforma de simulação de crédito integrada a vários bancos/parceiros. Hoje ela cobre a **simulação do Crédito
+Privado CLT** (`/`). A arquitetura já está preparada para novos parceiros e produtos.
 
 ```
 navegador ──► frontend (Next.js) ──► /api/* BFF ──X-Internal-Api-Key──► backend (Django) ──► V8 / outros parceiros
@@ -27,7 +26,7 @@ docker compose up -d                      # Postgres + Redis (POSTGRES_PORT=5433
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python manage.py migrate
 .venv/bin/python manage.py runserver                  # terminal 1 — :8000
-.venv/bin/celery -A config worker -l info             # terminal 2 — webhooks e polling
+.venv/bin/celery -A config worker -l info             # terminal 2 — webhooks
 
 # 2. Frontend
 cd ../frontend
@@ -70,14 +69,6 @@ cd frontend && npm test                   # CPF, regra de parcelas, polling (MSW
 
 Nenhum teste faz chamada real a parceiro.
 
-## Fluxo FGTS
-
-1. O front lista os parceiros e suas `capabilities` (`GET /api/partners/?product=fgts`).
-2. `POST /api/fgts/balance-queries/`: o backend inicia a consulta de saldo no parceiro.
-3. O resultado chega de uma de três formas: por webhook (V8), por polling via Celery, ou na hora (modo
-   síncrono). Enquanto isso, o front consulta `GET /api/fgts/balance-queries/{id}/`.
-4. Com o saldo em mãos, o front lista as tabelas de taxa e envia `POST /api/fgts/simulations/`.
-
 ## Fluxo CLT
 
 1. O operador preenche os dados do cliente e marca que o cliente aceitou o termo de autorização
@@ -87,8 +78,6 @@ Nenhum teste faz chamada real a parceiro.
    isso, o front consulta `GET /api/clt/consults/{id}/`.
 3. O front lista as tabelas (`GET /api/clt/fee-tables/`), mostra só os prazos aceitos pela tabela **e** pela
    faixa do cliente, e simula por valor desejado ou por valor da parcela (`POST /api/clt/simulations/`).
-
-Proposta/contratação (FGTS e CLT) ainda não fazem parte do projeto.
 
 O contrato completo da API e os códigos de erro estão no [README do backend](backend/README.md#api-interna).
 
@@ -104,5 +93,4 @@ O contrato completo da API e os códigos de erro estão no [README do backend](b
 ## Pendências com a V8
 
 A documentação da V8 tem inconsistências isoladas no adaptador e marcadas com `# VERIFICAR COM V8`: host da
-autenticação, maiúsculas/minúsculas do provider, resposta do POST de saldo, unidades das taxas e número
-máximo de parcelas. A lista completa está no [README do backend](backend/README.md) (seção "Pontos a confirmar com a V8").
+autenticação, unidades das taxas e prazo máximo. A lista completa está no [README do backend](backend/README.md) (seção "Pontos a confirmar com a V8").

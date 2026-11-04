@@ -1,7 +1,6 @@
 import { z } from "zod";
 import {
-  apiErrorSchema, balanceQueryCreatedSchema, balanceQuerySchema, cltFeeTableSchema, cltSimulationSchema, consultSchema,
-  feeTableSchema, meSchema, partnerSchema, simulationSchema,
+  apiErrorSchema, balanceQueryCreatedSchema, cltFeeTableSchema, cltSimulationSchema, consultSchema, meSchema, partnerSchema,
 } from "./schemas";
 
 export class ApiError extends Error {
@@ -42,20 +41,7 @@ export const api = {
   logout: () => request(ok, "auth/logout", {}),
   me: () => request(meSchema, "auth/me"),
   connectPartner: (slug: string, data: Record<string, string>) => request(ok, `auth/partners/${slug}`, data),
-  listPartners: (product = "fgts") => request(z.array(partnerSchema), `partners?product=${product}`),
-  createBalanceQuery: (data: { partner: string; provider: string | null; cpf: string }) =>
-    request(balanceQueryCreatedSchema, "fgts/balance-queries", data),
-  getBalanceQuery: (id: string) => request(balanceQuerySchema, `fgts/balance-queries/${id}`),
-  refreshBalanceQuery: (id: string) => request(balanceQueryCreatedSchema, `fgts/balance-queries/${id}/refresh`, {}),
-  listFeeTables: (partner: string, provider: string | null) =>
-    request(z.array(feeTableSchema), `fgts/fee-tables?${new URLSearchParams({ partner, provider: provider ?? "" })}`),
-  simulate: (data: {
-    balance_query_id: string;
-    fee_table_id: string | null;
-    target_amount: number;
-    installments: { due_date: string; amount: number }[];
-  }) => request(simulationSchema, "fgts/simulations", data),
-
+  listPartners: (product = "clt") => request(z.array(partnerSchema), `partners?product=${product}`),
   createConsult: (data: {
     partner: string;
     provider: string | null;

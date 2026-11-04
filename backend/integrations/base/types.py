@@ -43,24 +43,6 @@ class PartnerCapabilities:
 
 
 @dataclass(frozen=True)
-class Installment:
-    due_date: date
-    amount: Decimal
-
-
-@dataclass(frozen=True)
-class BalanceResult:
-    status: BalanceStatus
-    cpf: str
-    provider: str | None
-    external_id: str | None = None
-    amount: Decimal | None = None
-    installments: tuple[Installment, ...] = ()
-    error_code: str | None = None
-    error_message: str | None = None
-
-
-@dataclass(frozen=True)
 class FeeTable:
     id: str
     label: str
@@ -68,31 +50,6 @@ class FeeTable:
     annual_rate: Decimal | None
     is_default: bool = False
     installment_options: tuple[int, ...] = ()  # CLT: prazos aceitos pela tabela; vazio = sem restrição
-
-
-@dataclass(frozen=True)
-class SimulationRequest:
-    cpf: str
-    provider: str | None
-    balance_external_id: str | None
-    fee_table_id: str | None
-    target_amount: Decimal
-    installments: tuple[Installment, ...]
-
-
-@dataclass(frozen=True)
-class SimulationResult:
-    external_id: str | None
-    available_balance: Decimal | None
-    emission_amount: Decimal | None
-    iof: Decimal | None
-    tc: Decimal | None
-    cet: Decimal | None
-    annual_cet: Decimal | None
-    monthly_rate: Decimal | None
-    total_balance: Decimal | None
-    total_installments: int | None
-    bank: str = ""  # bancarizadora que aprovou (parceiros que cotam em várias)
 
 
 # --- Crédito Privado CLT -----------------------------------------------------
@@ -205,11 +162,10 @@ class ProposalRequest:
 
 @dataclass(frozen=True)
 class WebhookEvent:
-    """Sem balance nem consult: evento ignorado (validação de URL, tipo desconhecido)."""
+    """Sem consult: evento ignorado (validação de URL, tipo desconhecido)."""
 
-    balance: BalanceResult | None = None
     consult: ConsultResult | None = None
 
     @property
     def ignored(self) -> bool:
-        return self.balance is None and self.consult is None
+        return self.consult is None

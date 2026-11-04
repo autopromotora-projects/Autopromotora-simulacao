@@ -18,7 +18,7 @@ def _operator_id() -> int:
 @api_view(["GET"])
 def partners(request):
     """Parceiros do produto que o operador pode usar: sem login ou com login salvo (os pulados ficam de fora)."""
-    product = request.query_params.get("product", "fgts")
+    product = request.query_params.get("product", "clt")
     connected = operators.connected(_operator_id())
     result = []
     for partner in registry.partners_for(product):

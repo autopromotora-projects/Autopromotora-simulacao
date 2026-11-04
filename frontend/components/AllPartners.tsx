@@ -1,14 +1,14 @@
 "use client";
 
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api/client";
 import type { Consult, Partner } from "@/lib/api/schemas";
-import { isValidCpf, maskCpf, onlyDigits } from "@/lib/cpf";
+import { onlyDigits } from "@/lib/cpf";
 import { brl, dateBR, pct } from "@/lib/format";
 import { pollUntil, PollTimeoutError } from "@/lib/polling";
 import { CltConsentStep, type ConsultBase } from "./CltConsentStep";
 import { CltProposalForm } from "./CltProposalForm";
-import { Button, ErrorAlert, fieldErrorClass, inputClass, labelClass, Notice, Receipt } from "./ui";
+import { Button, ErrorAlert, inputClass, labelClass, Notice, Receipt } from "./ui";
 
 /** Um alvo da consulta: parceiro + instituição (cada instituição é um banco que pode aprovar). */
 interface Target { key: string; partner: Partner; provider: string | null; label: string }
@@ -112,97 +112,11 @@ function Results({ rows }: { rows: Row[] }) {
 
 const NO_TARGETS = new ApiError("NO_PARTNERS", "Nenhum parceiro habilitado para este produto.");
 
-// --- FGTS ----------------------------------------------------------------------------------------
-
-export function AllFgtsWizard() {
-  const [partners, setPartners] = useState<Partner[] | null>(null);
-  const [loadError, setLoadError] = useState<ApiError | null>(null);
-  const [reload, setReload] = useState(0);
-  const [cpf, setCpf] = useState("");
-  const [error, setError] = useState("");
-  const { rows, setRows, run, reset } = useRows();
-
-  useEffect(() => { api.listPartners("fgts").then(setPartners, setLoadError); }, [reload]);
-
-  function start(e: FormEvent) {
-    e.preventDefault();
-    if (!isValidCpf(cpf)) return setError("CPF inválido. Confira os números digitados.");
-    const targets = targetsFor(partners!);
-    if (!targets.length) return setError(NO_TARGETS.message);
-    setError("");
-    setRows(targets.map((t) => ({ key: t.key, label: t.label, state: "pending" })));
-    void run(targets, async (t, set, signal) => {
-      const created = await api.createBalanceQuery({ partner: t.partner.slug, provider: t.provider, cpf: onlyDigits(cpf) });
-      const q = created.status === "pending"
-        ? await pollUntil(() => api.getBalanceQuery(created.id), (x) => x.status !== "pending", { signal })
-        : await api.getBalanceQuery(created.id);
-      if (q.status === "fail") return set({ state: "rejected", note: q.error?.message ?? "Sem saldo disponível." });
-
-      // Simula o máximo: todas as parcelas que o parceiro aceita, tabela padrão, sem valor alvo.
-      const { requires_fee_table, min_installments: min, max_installments: max } = t.partner.capabilities;
-      const selected = q.installments.slice(0, max);
-      if (selected.length < min) {
-        return set({ state: "rejected", note: `Saldo FGTS ${brl(q.amount)}, mas são necessárias ${min} parcelas.` });
-      }
-      let tableId: string | null = null;
-      if (requires_fee_table) {
-        const tables = await api.listFeeTables(t.partner.slug, t.provider);
-        tableId = (tables.find((x) => x.is_default) ?? tables[0])?.id ?? null;
-      }
-      const s = await api.simulate({
-        balance_query_id: q.id, fee_table_id: tableId, target_amount: 0,
-        installments: selected,
-      });
-      set({
-        state: "approved", note: `Saldo FGTS ${brl(q.amount)}`,
-        offer: {
-          amount: s.available_balance, bank: s.bank ?? t.label,
-          rows: [
-            ["Parceiro", t.label],
-            ["Valor total bloqueado", brl(s.total_balance)],
-            ["Valor de emissão", brl(s.emission_amount)],
-            ["IOF", brl(s.iof)],
-            ["Tarifa de cadastro", brl(s.tc)],
-            ["Taxa mensal", pct(s.monthly_rate)],
-            ["CET mensal", pct(s.cet)],
-            ["CET anual", pct(s.annual_cet)],
-            ["Parcelas", String(s.total_installments ?? "—")],
-          ],
-        },
-      });
-    });
-  }
-
-  if (loadError) return <ErrorAlert message={loadError.message} onRetry={() => { setLoadError(null); setReload((n) => n + 1); }} />;
-  if (!partners) return <p role="status" className="text-muted">Carregando parceiros…</p>;
-  if (rows.length) {
-    return (
-      <div className="space-y-6">
-        <Results rows={rows} />
-        <Button variant="secondary" onClick={reset}>Nova consulta</Button>
-      </div>
-    );
-  }
-
-  return (
-    <form onSubmit={start} noValidate className="space-y-5">
-      <div>
-        <label htmlFor="cpf" className={labelClass}>CPF do cliente</label>
-        <input id="cpf" inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" className={inputClass}
-          value={cpf} onChange={(e) => setCpf(maskCpf(e.target.value))}
-          aria-invalid={!!error} aria-describedby={error ? "cpf-error" : undefined} />
-        {error && <p id="cpf-error" className={fieldErrorClass}>{error}</p>}
-      </div>
-      <Button type="submit" className="w-full sm:w-auto">Consultar em todos os parceiros</Button>
-    </form>
-  );
-}
-
 // --- Crédito CLT ---------------------------------------------------------------------------------
 
 type AmountMode = "disbursed_amount" | "installment_value";
 
-export function AllCltWizard() {
+export function AllPartners() {
   const consults = useRef(new Map<string, { target: Target; consult: Consult }>());
   const [phone, setPhone] = useState("");
   const [installments, setInstallments] = useState("24");
@@ -307,33 +221,6 @@ export function AllCltWizard() {
         <Button onClick={simulate} disabled={simulating || !canSimulate}>{simulating ? "Simulando…" : "Simular em todos"}</Button>
         <Button variant="secondary" onClick={reset}>Nova consulta</Button>
       </div>
-    </div>
-  );
-}
-
-// --- Página principal ------------------------------------------------------------------------------
-
-const PRODUCTS = [
-  { slug: "fgts", label: "Saque-Aniversário FGTS", Wizard: AllFgtsWizard },
-  { slug: "clt", label: "Crédito CLT", Wizard: AllCltWizard },
-] as const;
-
-/** Escolha do produto; trocar reinicia a consulta (cada produto tem o próprio wizard). */
-export function AllPartners() {
-  const [product, setProduct] = useState<(typeof PRODUCTS)[number]["slug"]>("fgts");
-  const { Wizard } = PRODUCTS.find((p) => p.slug === product)!;
-  return (
-    <div className="space-y-6">
-      <div role="radiogroup" aria-label="Produto" className="grid grid-cols-2 gap-2 rounded-md border border-line bg-panel p-1">
-        {PRODUCTS.map((p) => (
-          <button key={p.slug} type="button" role="radio" aria-checked={product === p.slug} onClick={() => setProduct(p.slug)}
-            className={`min-h-11 rounded px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-note ${product === p.slug
-              ? "bg-paper text-note shadow-sm" : "text-muted hover:text-ink"}`}>
-            {p.label}
-          </button>
-        ))}
-      </div>
-      <Wizard key={product} />
     </div>
   );
 }

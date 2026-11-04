@@ -8,13 +8,11 @@ from django.core.cache import cache
 from core.correlation import set_partner_session
 from core.models import IntegrationLog
 from integrations.base.clt_contract_tests import CltAdapterContract, consult_request
-from integrations.base.contract_tests import FgtsAdapterContract
 from integrations.base.errors import ErrorCode, PartnerError
-from integrations.base.types import BalanceStatus, CltSimulationRequest, SimulationRequest
+from integrations.base.types import BalanceStatus, CltSimulationRequest
 from integrations.unno import clt_adapter
 from integrations.unno.client import UnnoClient, UnnoConfig, session_key
 from integrations.unno.clt_adapter import UnnoCltAdapter
-from integrations.unno.fgts_adapter import UnnoFgtsAdapter
 
 from .helpers import make_cpf
 
@@ -33,104 +31,6 @@ def error(code, status_message="erro"):
 def session():
     cache.set(session_key("op:1"), {"token": "tok-1", "user_uuid": "op-1"}, 3600)
     set_partner_session("op:1")
-
-
-# --- FGTS ----------------------------------------------------------------------
-
-def fgts_offer(offer_id, net, total, expires="2099-01-01T00:00:00Z"):
-    return {"offer_id": offer_id, "source": "J17", "table_name": "FGTS 1.79", "status": "AVAILABLE",
-            "net_amount": net, "total_amount": total, "gross_amount": net + 100, "iof": 20, "tc_value": 60,
-            "monthly_interest_rate": 1.79, "annual_interest_rate": 23.71, "cet_monthly": 1.85, "cet_annual": 24.6,
-            "installments": [{"due_date": "2027-04-01", "amount": total / 2}, {"due_date": "2028-04-01",
-                                                                               "amount": total / 2}],
-            "expires_at": expires}
-
-
-FGTS_APP = {"application_id": APP_ID, "status": "OFFERS_AVAILABLE", "quotes_pending": 0,
-            "offers": [fgts_offer("of_1", 3000, 4000), fgts_offer("of_2", 3400, 4200)]}
-
-
-class UnnoFgtsHarness:
-    provider = None
-
-    def __init__(self, respx_mock):
-        self.mock = respx_mock
-
-    def cpf(self, outcome):
-        return CPFS[outcome]
-
-    def arrange(self, outcome, cpf, provider):
-        create = self.mock.post(f"{API}/fgts/applications")
-        if outcome == "unavailable":
-            create.respond(503, json=error("UPSTREAM_ERROR"))
-            return
-        create.respond(202, json={"application_id": APP_ID, "status": "QUOTING", "offers": []})
-        if outcome == "fail":
-            self.mock.get(f"{API}/fgts/applications/{APP_ID}/status").respond(
-                json={"application_id": APP_ID, "status": "NO_OFFERS", "quotes_pending": 0})
-            self.mock.get(f"{API}/fgts/applications/{APP_ID}").respond(json={
-                "application_id": APP_ID, "status": "NO_OFFERS", "offers": [],
-                "quotes": [{"source": "J17", "status": "NO_OFFER", "reason": "Saldo FGTS insuficiente para antecipação."}]})
-            return
-        self.mock.get(f"{API}/fgts/applications/{APP_ID}/status").respond(
-            json={"application_id": APP_ID, "status": "OFFERS_AVAILABLE", "quotes_pending": 0, "offers_count": 2})
-        self.mock.get(f"{API}/fgts/applications/{APP_ID}").respond(json=FGTS_APP)
-
-    def arrange_catalog(self, provider):
-        pass
-
-    def webhook(self, outcome, cpf, provider):
-        raise AssertionError("Unno não tem webhook")
-
-
-class TestUnnoFgtsContract(FgtsAdapterContract):
-    @pytest.fixture
-    def adapter(self):
-        return UnnoFgtsAdapter(UnnoClient(CONFIG))
-
-    @pytest.fixture
-    def harness(self, respx_mock):
-        return UnnoFgtsHarness(respx_mock)
-
-
-def test_fgts_polling_uses_stashed_session_and_picks_best_offer(respx_mock):
-    UnnoFgtsHarness(respx_mock).arrange("success", CPFS["success"], None)
-    adapter = UnnoFgtsAdapter(UnnoClient(CONFIG))
-    started = adapter.start_balance_query(CPFS["success"], None)
-    sent = respx_mock.calls[-1].request
-    assert json.loads(sent.content) == {"customer": {"cpf": CPFS["success"]}, "user_uuid": "op-1"}
-    assert sent.headers["Authorization"] == "Bearer tok-1" and sent.headers["Idempotency-Key"]
-
-    set_partner_session("")  # a task do Celery não recebe o header da sessão
-    balance = adapter.get_balance_result(CPFS["success"], None)
-    assert balance.status == BalanceStatus.SUCCESS and balance.amount == 4200 and balance.external_id == APP_ID
-
-    set_partner_session("op:1")
-    result = adapter.simulate(SimulationRequest(CPFS["success"], None, APP_ID, "unno", Decimal(0), ()))
-    assert result.external_id == "of_2" and result.available_balance == 3400 and result.total_installments == 2
-    assert CPFS["success"] not in str(list(IntegrationLog.objects.values_list("request_body", "response_body")))
-
-
-def test_fgts_waits_while_quotes_pending_and_rejects_expired_offers(respx_mock):
-    UnnoFgtsHarness(respx_mock).arrange("success", CPFS["success"], None)
-    respx_mock.get(f"{API}/fgts/applications/{APP_ID}/status").respond(
-        json={"application_id": APP_ID, "status": "OFFERS_AVAILABLE", "quotes_pending": 1})
-    adapter = UnnoFgtsAdapter(UnnoClient(CONFIG))
-    adapter.start_balance_query(CPFS["success"], None)
-    assert adapter.get_balance_result(CPFS["success"], None).status == BalanceStatus.PENDING
-
-    respx_mock.get(f"{API}/fgts/applications/{APP_ID}").respond(
-        json={**FGTS_APP, "offers": [fgts_offer("of_1", 3000, 4000, expires="2020-01-01T00:00:00Z")]})
-    with pytest.raises(PartnerError) as exc:
-        adapter.simulate(SimulationRequest(CPFS["success"], None, APP_ID, "unno", Decimal(0), ()))
-    assert exc.value.code == ErrorCode.INVALID_REQUEST
-
-
-def test_fgts_fail_maps_reason_to_code(respx_mock):
-    UnnoFgtsHarness(respx_mock).arrange("fail", CPFS["fail"], None)
-    adapter = UnnoFgtsAdapter(UnnoClient(CONFIG))
-    adapter.start_balance_query(CPFS["fail"], None)
-    assert adapter.get_balance_result(CPFS["fail"], None).error_code == ErrorCode.INSUFFICIENT_BALANCE
 
 
 # --- Login ---------------------------------------------------------------------
@@ -162,9 +62,9 @@ def test_login_errors(respx_mock):
 
 
 def test_expired_token_ends_session(respx_mock):
-    respx_mock.post(f"{API}/fgts/applications").respond(401, json=error("UNAUTHENTICATED"))
+    respx_mock.get(f"{API}/clt/applications/x").respond(401, json=error("UNAUTHENTICATED"))
     with pytest.raises(PartnerError) as exc:
-        UnnoFgtsAdapter(UnnoClient(CONFIG)).start_balance_query(CPFS["success"], None)
+        UnnoClient(CONFIG).request("op", "GET", "/api/v1/clt/applications/x")
     assert exc.value.code == ErrorCode.PARTNER_AUTH_ERROR and cache.get(session_key("op:1")) is None
 
 

@@ -36,7 +36,7 @@ def test_mask_cpf():
 
 
 def test_mask_text_masks_cpf_bearer_and_webhook_secret():
-    text = "GET /fgts/balance?search=52998224725 Authorization: Bearer abc.def-ghi /webhooks/v8/balance/s3cr3t/"
+    text = "GET /clt/consult?search=52998224725 Authorization: Bearer abc.def-ghi /webhooks/v8/balance/s3cr3t/"
     masked = mask_text(text)
     assert "52998224725" not in masked
     assert "abc.def-ghi" not in masked
@@ -68,9 +68,9 @@ def test_logging_filter_masks_message():
 def test_integration_log_is_masked():
     log = integration_log.record(
         partner="v8",
-        operation="fgts.balance.start",
+        operation="clt.consult.create",
         direction="outbound",
-        url="https://x/fgts/balance/cache/52998224725",
+        url="https://x/clt/consult/52998224725",
         request_body=b'{"documentNumber": "52998224725", "password": "p"}',
         response_body={"access_token": "abc"},
     )

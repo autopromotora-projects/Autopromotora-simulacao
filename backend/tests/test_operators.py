@@ -11,6 +11,13 @@ def post(client, path, body, **headers):
                        HTTP_X_INTERNAL_API_KEY="test-api-key", **headers)
 
 
+def test_requires_internal_api_key(client):
+    response = client.get("/api/partners/?product=clt")
+    assert response.status_code == 401
+    assert response.json() == {"error": {"code": "UNAUTHORIZED", "message": "Chave de API interna ausente ou inválida."}}
+    assert client.get("/api/partners/", HTTP_X_INTERNAL_API_KEY="errada").status_code == 401
+
+
 def test_first_access_login_and_lockout(client):
     assert post(client, "auth/login", {"cpf": CPF, "password": "senha-boa"}).json()["error"]["code"] == "OPERATOR_NOT_FOUND"
     assert post(client, "auth/login", {"cpf": CPF, "password": "curta", "create": True}).status_code == 400
@@ -32,7 +39,7 @@ def test_connect_bank_saves_encrypted_login(api, v8_fake):
     assert api.post("/api/auth/partners/v8/", body, content_type="application/json").status_code == 200
     assert "segredo-v8" not in PartnerCredential.objects.get(partner="v8").secret
     assert api.get("/api/auth/me/").json()["partners"][0]["connected"] is True
-    assert [p["slug"] for p in api.get("/api/partners/?product=fgts").json()] == ["v8"]
+    assert [p["slug"] for p in api.get("/api/partners/?product=clt").json()] == ["v8"]
 
 
 def test_me_and_bank_login_require_operator(client):
