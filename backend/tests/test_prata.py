@@ -162,6 +162,11 @@ def test_login_and_expired_token(respx_mock):
         PrataClient(CONFIG).login("op@x.com", "errada")
     assert exc.value.code == ErrorCode.PARTNER_AUTH_ERROR and "inválidos" in exc.value.message
 
+    login.respond(403, text="<html>Attention Required! | Cloudflare</html>")
+    with pytest.raises(PartnerError) as exc:
+        PrataClient(CONFIG).login("op@x.com", "s3nh4-xyz")
+    assert "bloqueou" in exc.value.message
+
     login.respond(json={"data": {"token": "tok-novo", "menu": []}})
     session = PrataClient(CONFIG).login("op@x.com", "s3nh4-xyz")
     assert cache.get(session_key(session)) == "tok-novo"
