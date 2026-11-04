@@ -58,8 +58,10 @@ class CltAdapterContract:
     def test_consult_success(self, adapter, harness):
         result = run_consult_flow(adapter, harness, "success")
         assert result.status == BalanceStatus.SUCCESS
-        assert isinstance(result.available_margin, Decimal) and result.available_margin > 0
         assert result.limits and 1 <= result.limits.installments_min <= result.limits.installments_max
+        # Margem da parcela ou, para parceiros que só informam o limite do empréstimo, limits.value_max.
+        assert (result.available_margin or result.limits.value_max or 0) > 0
+        assert result.available_margin is None or isinstance(result.available_margin, Decimal)
 
     def test_consult_fail_has_normalized_code(self, adapter, harness):
         result = run_consult_flow(adapter, harness, "fail")

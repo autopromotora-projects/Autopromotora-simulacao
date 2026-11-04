@@ -14,6 +14,7 @@ const ALLOWED: [string, RegExp][] = [
   ["GET", new RegExp(`^clt/consults/${UUID}$`)],
   ["GET", /^clt\/fee-tables$/],
   ["POST", /^clt\/simulations$/],
+  ["POST", /^clt\/proposals$/],
 ];
 
 const error = (code: string, message: string, status: number) =>

@@ -110,6 +110,10 @@ function Results({ rows }: { rows: Row[] }) {
   );
 }
 
+/** Margem da parcela; parceiros que só informam o teto do empréstimo mandam limits.value_max. */
+const consultNote = (c: Consult) => c.available_margin != null
+  ? `Margem disponível ${brl(c.available_margin)}` : `Limite de empréstimo ${brl(c.limits?.value_max ?? null)}`;
+
 const NO_TARGETS = new ApiError("NO_PARTNERS", "Nenhum parceiro habilitado para este produto.");
 
 // --- Crédito CLT ---------------------------------------------------------------------------------
@@ -138,7 +142,7 @@ export function AllPartners() {
         { signal, initialDelayMs: 1000, timeoutMs: 300000 });
       if (c.status === "fail") return set({ state: "rejected", note: c.error?.message ?? "Sem margem.", actionUrl: null });
       consults.current.set(t.key, { target: t, consult: c });
-      set({ state: "ready", note: `Margem disponível ${brl(c.available_margin)}`, actionUrl: null });
+      set({ state: "ready", note: consultNote(c), actionUrl: null });
     });
   }
 
@@ -159,7 +163,7 @@ export function AllPartners() {
         installment_value: mode === "installment_value" ? value : null,
       });
       set({
-        state: "approved", note: `Margem disponível ${brl(c.available_margin)}`,
+        state: "approved", note: consultNote(c),
         simulationId: t.partner.capabilities.proposal ? s.id : undefined,
         offer: {
           amount: s.disbursed_amount, bank: s.bank ?? t.label,
