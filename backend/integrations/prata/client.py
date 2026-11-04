@@ -52,6 +52,9 @@ def error_from_response(status: int, body) -> PartnerError:
 class PrataConfig:
     api_base_url: str = "https://api.bancoprata.com.br/v1"
     timeout: float = 30.0
+    # Saída por proxy (ex.: http://usuario:senha@proxy.geonode.io:9000) quando o Cloudflare da Prata barra o IP
+    # do servidor. O TLS vai de ponta a ponta (CONNECT): o proxy não vê senha, token nem CPF.
+    proxy: str | None = None
 
     @classmethod
     def from_env(cls) -> "PrataConfig":
@@ -59,6 +62,7 @@ class PrataConfig:
         return cls(
             api_base_url=env("PRATA_API_BASE_URL", default=d.api_base_url).rstrip("/"),
             timeout=env.float("PRATA_TIMEOUT_SECONDS", default=d.timeout),
+            proxy=env("PRATA_PROXY_URL", default="") or None,
         )
 
 
@@ -104,14 +108,14 @@ class PrataClient:
             raise
         return body.get("data") if isinstance(body, dict) else None
 
-    # ponytail: httpx.request sem pool de conexões; usar um httpx.Client compartilhado se o volume exigir.
+    # ponytail: um httpx.Client por chamada (sem pool); compartilhar um Client se o volume exigir.
     def _send(self, operation, method, path, json=None, params=None, headers=None) -> Any:
         url = f"{self.config.api_base_url}{path}"
         started = time.monotonic()
         status, body, error = None, None, None
         try:
-            response = httpx.request(method, url, json=json, params=params, headers=headers,
-                                     timeout=self.config.timeout)
+            with httpx.Client(proxy=self.config.proxy, timeout=self.config.timeout) as http:
+                response = http.request(method, url, json=json, params=params, headers=headers)
             status, body = response.status_code, _json(response)
             if response.is_success:
                 return body
