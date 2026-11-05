@@ -39,9 +39,20 @@ def _validate_provider(caps: PartnerCapabilities, provider: str | None) -> None:
 
 # --- Consentimento e margem ------------------------------------------------------
 
+CONSULT_FIELD_LABELS = {"name": "o nome", "gender": "o sexo", "birth_date": "a data de nascimento",
+                        "email": "o e-mail", "phone": "o celular"}
+
+
+def _validate_consult_fields(caps: PartnerCapabilities, request: ConsultRequest) -> None:
+    missing = [label for f, label in CONSULT_FIELD_LABELS.items() if f in caps.consult_fields and not getattr(request, f)]
+    if missing:
+        raise AppError(f"Informe {', '.join(missing)} do cliente.", code="INVALID_REQUEST", http_status=400)
+
+
 def create_consult(partner: str, request: ConsultRequest) -> MarginConsult:
     adapter = _adapter(partner)
     _validate_provider(adapter.capabilities, request.provider)
+    _validate_consult_fields(adapter.capabilities, request)
     key = {"partner": partner, "provider": request.provider, "cpf": request.cpf}
     MarginConsult.objects.filter(**key, status=MarginConsult.Status.PENDING,
                                  created_at__lt=timezone.now() - PENDING_TTL).update(

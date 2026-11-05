@@ -28,6 +28,10 @@ class Provider:
     name: str
 
 
+# Dados do cliente que a consulta de margem pode pedir (o CPF é sempre exigido).
+CONSULT_FIELDS = frozenset({"name", "gender", "birth_date", "email", "phone"})
+
+
 @dataclass(frozen=True)
 class PartnerCapabilities:
     products: frozenset[str]
@@ -37,6 +41,7 @@ class PartnerCapabilities:
     min_installments: int
     max_installments: int
     proposal: bool = False  # CLT: o parceiro aceita a inclusão (digitação) da proposta via API
+    consult_fields: frozenset[str] = CONSULT_FIELDS  # CLT: campos de CONSULT_FIELDS que o parceiro usa na consulta
 
     def provider_slugs(self) -> set[str]:
         return {p.slug for p in self.providers}
@@ -75,11 +80,12 @@ class ConsultRequest:
 
     cpf: str
     provider: str | None
+    # Só os campos de capabilities.consult_fields chegam preenchidos; os demais vêm vazios ("" ou None).
     name: str
     gender: str  # "male" | "female"
-    birth_date: date
+    birth_date: date | None
     email: str
-    phone: Phone
+    phone: Phone | None
     device: Device
 
 

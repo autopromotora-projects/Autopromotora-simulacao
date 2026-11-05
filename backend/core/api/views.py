@@ -35,6 +35,7 @@ def partners(request):
                 "min_installments": caps.min_installments,
                 "max_installments": caps.max_installments,
                 "proposal": caps.proposal,
+                "consult_fields": sorted(caps.consult_fields),
             },
         })
     return Response(result)

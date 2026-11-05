@@ -52,3 +52,30 @@ describe("CltConsentStep", () => {
     expect(sent!.device).toHaveProperty("type");
   });
 });
+
+describe("CltConsentStep com um banco só", () => {
+  it("mostra e envia só os campos que o banco pede", async () => {
+    let sent: Record<string, unknown> | undefined;
+    const lotus = {
+      slug: "lotus", name: "Lotus Mais", providers: [],
+      capabilities: { balance_mode: "polling" as const, requires_fee_table: true, min_installments: 1, max_installments: 48,
+        consult_fields: ["name", "birth_date", "phone"] },
+    };
+    const user = userEvent.setup();
+    render(<CltConsentStep partners={[lotus]} onSubmit={async (data) => { sent = data; }} />);
+
+    expect(screen.queryByLabelText("E-mail")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Sexo")).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Nome completo do cliente"), "Maria da Silva");
+    await user.type(screen.getByLabelText("CPF"), "52998224725");
+    await user.click(screen.getByRole("checkbox", { name: /aceita o termo/ }));
+    await user.click(screen.getByRole("button", { name: "Consultar margem" }));
+    expect(await screen.findByText("Informe a data de nascimento.")).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Data de nascimento"), "1990-01-31");
+    await user.type(screen.getByLabelText("Celular"), "11987654321");
+    await user.click(screen.getByRole("button", { name: "Consultar margem" }));
+    await waitFor(() => expect(sent).toBeDefined());
+    expect(Object.keys(sent!).sort()).toEqual(["birth_date", "consent_accepted", "cpf", "device", "name", "phone"]);
+  });
+});

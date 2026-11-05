@@ -33,6 +33,7 @@ CAPABILITIES = PartnerCapabilities(
     requires_fee_table=True,
     min_installments=12,  # tabelas atuais: 12, 16, 18, 24 e 28 parcelas
     max_installments=28,
+    consult_fields=frozenset()  # a consulta de saldo só usa o CPF,
 )
 # Cada GET de saldo pode consumir o limite diário de consultas da Prata: no máximo uma chamada por intervalo.
 POLL_INTERVAL = 30

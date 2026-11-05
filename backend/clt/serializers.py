@@ -18,11 +18,12 @@ class ConsultCreateSerializer(serializers.Serializer):
     partner = serializers.CharField()
     provider = serializers.CharField(required=False, allow_null=True, allow_blank=True, default=None)
     cpf = serializers.CharField()
-    name = serializers.CharField(max_length=200)
-    gender = serializers.ChoiceField(choices=["male", "female"])
-    birth_date = serializers.DateField()
-    email = serializers.EmailField()
-    phone = serializers.CharField()  # DDD + número, só dígitos (com ou sem máscara)
+    # Opcionais aqui: cada parceiro exige os seus (capabilities.consult_fields, conferido em services.create_consult).
+    name = serializers.CharField(max_length=200, required=False, allow_blank=True, default="")
+    gender = serializers.ChoiceField(choices=["male", "female"], required=False, allow_blank=True, default="")
+    birth_date = serializers.DateField(required=False, allow_null=True, default=None)
+    email = serializers.EmailField(required=False, allow_blank=True, default="")
+    phone = serializers.CharField(required=False, allow_blank=True, default="")  # DDD + número (com ou sem máscara)
     device = DeviceSerializer()
     consent_accepted = serializers.BooleanField()
 
@@ -35,6 +36,8 @@ class ConsultCreateSerializer(serializers.Serializer):
         return value.lower() if value else None
 
     def validate_phone(self, value):
+        if not value:  # consulta de parceiro que não pede celular (na proposta o campo é obrigatório)
+            return ""
         digits = re.sub(r"\D", "", value)
         if len(digits) not in (10, 11):
             raise serializers.ValidationError("Informe o celular com DDD.")

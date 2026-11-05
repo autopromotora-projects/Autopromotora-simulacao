@@ -27,6 +27,7 @@ CAPABILITIES = PartnerCapabilities(
     min_installments=1,  # VERIFICAR COM C6: prazo mínimo; o manual só traz o máximo (quantidade_parcelas da oferta)
     max_installments=48,
     proposal=True,
+    consult_fields=frozenset({"name", "birth_date", "phone"}),
 )
 AUTHORIZED, DENIED = "AUTORIZADO", "NAO_AUTORIZADO"  # e AGUARDANDO_AUTORIZACAO: segue pendente
 ACCOUNT_TYPES = {"checking": "ContaCorrenteIndividual", "savings": "ContaPoupancaIndividual",

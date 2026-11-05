@@ -19,8 +19,8 @@ def consult_create(request):
     d = s.validated_data
     consult = services.create_consult(d["partner"], ConsultRequest(
         cpf=d["cpf"], provider=d["provider"], name=d["name"], gender=d["gender"], birth_date=d["birth_date"],
-        email=d["email"], phone=Phone(country_code="55", area_code=d["phone"][:2], number=d["phone"][2:]),
-        device=Device(**d["device"]),
+        email=d["email"], device=Device(**d["device"]),
+        phone=Phone(country_code="55", area_code=d["phone"][:2], number=d["phone"][2:]) if d["phone"] else None,
     ))
     return Response({"id": str(consult.id), "status": consult.status}, status=status.HTTP_202_ACCEPTED)
 

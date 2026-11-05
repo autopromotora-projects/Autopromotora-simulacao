@@ -27,6 +27,7 @@ CAPABILITIES = PartnerCapabilities(
     requires_fee_table=True,
     min_installments=6,
     max_installments=24,
+    consult_fields=frozenset({"name", "birth_date", "phone"}),  # opcional; padrão: todos de CONSULT_FIELDS
 )
 ```
 
@@ -42,6 +43,8 @@ Regras do contrato:
 - Qualquer erro do parceiro vira `PartnerError(ErrorCode.X, original="mensagem original")`. O código
   normalizado e a mensagem em português vão para o usuário; `original` vai só para o log.
 - Provider fora de `capabilities.providers` → `PartnerError(ErrorCode.INVALID_REQUEST)`.
+- `consult_fields`: os dados do cliente que `start_consult` usa. A página `/simular` mostra só esses campos e o
+  backend exige só esses; os demais chegam vazios (`""`/`None`) no `ConsultRequest`.
 
 Converta status HTTP e códigos/mensagens do parceiro para `ErrorCode` (`PARTNER_AUTH_ERROR`,
 `PARTNER_UNAVAILABLE`, `CLIENT_NOT_AUTHORIZED`, `CREDIT_REJECTED`, `INVALID_REQUEST` ou `UNKNOWN`).

@@ -26,6 +26,7 @@ CAPABILITIES = PartnerCapabilities(
     # VERIFICAR COM LOTUS: os prazos só aparecem na pré-simulação; não há faixa antes dela.
     min_installments=1,
     max_installments=48,
+    consult_fields=frozenset({"name", "birth_date", "phone"}),
 )
 APPROVED = "CREDIT_ANALYSIS_APPROVED"
 AWAITING_CONSENT = "WAITING_AGREEMENT_REQUEST"

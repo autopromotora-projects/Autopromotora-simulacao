@@ -151,6 +151,7 @@ def test_partners_lists_clt(api, v8_fake, connect):
     [v8] = api.get("/api/partners/?product=clt").json()
     assert v8["providers"] == [{"slug": "qi", "name": "QI Tech"}]
     assert v8["capabilities"]["balance_mode"] == "webhook"
+    assert v8["capabilities"]["consult_fields"] == ["birth_date", "email", "gender", "name", "phone"]
 
 
 def test_consult_webhook_flow_success(api, v8_fake, django_capture_on_commit_callbacks):
@@ -196,6 +197,7 @@ def test_stale_pending_consult_does_not_block_a_new_one(api, v8_fake):
     ({"phone": "98765"}, "phone: Informe o celular com DDD."),
     ({"cpf": "52998224724"}, "cpf: CPF inválido."),
     ({"provider": "bms"}, "Selecione uma instituição financeira válida para este parceiro."),
+    ({"email": "", "birth_date": None}, "Informe a data de nascimento, o e-mail do cliente."),  # V8 pede todos
 ])
 def test_consult_validation(api, v8_fake, body, message):
     response = create(api, **body)

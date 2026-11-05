@@ -46,11 +46,12 @@ export const api = {
     partner: string;
     provider: string | null;
     cpf: string;
-    name: string;
-    gender: "male" | "female";
-    birth_date: string;
-    email: string;
-    phone: string;
+    // Só os campos de capabilities.consult_fields do parceiro são enviados.
+    name?: string;
+    gender?: "male" | "female";
+    birth_date?: string;
+    email?: string;
+    phone?: string;
     device: { os: string; model: string; name: string; type: "mobile" | "desktop" | "tablet" };
     consent_accepted: boolean;
   }) => request(balanceQueryCreatedSchema, "clt/consults", data),

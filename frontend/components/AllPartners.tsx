@@ -11,10 +11,10 @@ import { CltProposalForm } from "./CltProposalForm";
 import { Button, ErrorAlert, inputClass, labelClass, Notice, Receipt } from "./ui";
 
 /** Um alvo da consulta: parceiro + instituição (cada instituição é um banco que pode aprovar). */
-interface Target { key: string; partner: Partner; provider: string | null; label: string }
+export interface Target { key: string; partner: Partner; provider: string | null; label: string }
 
 /** Um alvo por instituição de cada parceiro (ou o parceiro, quando ele não tem instituições). */
-const targetsFor = (partners: Partner[]) => partners.flatMap((p): Target[] => p.providers.length
+export const targetsFor = (partners: Partner[]) => partners.flatMap((p): Target[] => p.providers.length
   ? p.providers.map((pr) => ({ key: `${p.slug}:${pr.slug}`, partner: p, provider: pr.slug, label: `${p.name} · ${pr.name}` }))
   : [{ key: p.slug, partner: p, provider: null, label: p.name }]);
 
@@ -67,7 +67,7 @@ const STATE: Record<Row["state"], [string, string]> = {
   rejected: ["Não aprovado", "text-alert"],
 };
 
-function Results({ rows }: { rows: Row[] }) {
+function Results({ rows, single }: { rows: Row[]; single: boolean }) {
   const approved = rows.filter((r) => r.offer).sort((a, b) => (b.offer!.amount ?? 0) - (a.offer!.amount ?? 0));
   const best = approved[0]?.offer;
   const pending = rows.some((r) => r.state === "pending");
@@ -76,12 +76,13 @@ function Results({ rows }: { rows: Row[] }) {
   return (
     <div className="space-y-6">
       <div aria-live="polite" role="status">
-        {pending && <Notice tone="wait">Consultando todos os parceiros. Os resultados aparecem conforme cada banco responde.</Notice>}
-        {none && <ErrorAlert message="Nenhum banco aprovou para este cliente." />}
+        {pending && <Notice tone="wait">{single ? "Consultando o banco. Isso pode levar alguns minutos."
+          : "Consultando todos os parceiros. Os resultados aparecem conforme cada banco responde."}</Notice>}
+        {none && <ErrorAlert message={single ? "O banco não aprovou este cliente." : "Nenhum banco aprovou para este cliente."} />}
       </div>
 
       {best && (
-        <Receipt title={`Melhor oferta · ${best.bank}`} amount={brl(best.amount)} caption={best.caption}
+        <Receipt title={`${single ? "Oferta" : "Melhor oferta"} · ${best.bank}`} amount={brl(best.amount)} caption={best.caption}
           rows={[["Banco aprovado", best.bank], ...best.rows]} />
       )}
 
@@ -120,7 +121,8 @@ const NO_TARGETS = new ApiError("NO_PARTNERS", "Nenhum parceiro habilitado para 
 
 type AmountMode = "disbursed_amount" | "installment_value";
 
-export function AllPartners() {
+/** Consulta e simulação em todos os parceiros ou, com `partner`, só nele (com uma instituição no máximo). */
+export function AllPartners({ partner }: { partner?: Partner }) {
   const consults = useRef(new Map<string, { target: Target; consult: Consult }>());
   const [phone, setPhone] = useState("");
   const [installments, setInstallments] = useState("24");
@@ -133,7 +135,7 @@ export function AllPartners() {
     const targets = targetsFor(partners);
     if (!targets.length) throw NO_TARGETS;
     consults.current.clear();
-    setPhone(base.phone);
+    setPhone(base.phone ?? "");
     setRows(targets.map((t) => ({ key: t.key, label: t.label, state: "pending", note: "Consultando margem na Dataprev…" })));
     void run(targets, async (t, set, signal) => {
       const created = await api.createConsult({ ...base, partner: t.partner.slug, provider: t.provider });
@@ -183,19 +185,22 @@ export function AllPartners() {
     setSimulating(false);
   }
 
-  if (!rows.length) return <CltConsentStep onSubmit={start} />;
-  const canSimulate = rows.some((r) => r.state === "ready" || r.state === "approved") && term > 0 && value > 0;
+  const caps = partner?.capabilities;
+  const termOk = caps ? term >= caps.min_installments && term <= caps.max_installments : term > 0;
+
+  if (!rows.length) return <CltConsentStep onSubmit={start} partners={partner && [partner]} />;
+  const canSimulate = rows.some((r) => r.state === "ready" || r.state === "approved") && termOk && value > 0;
 
   return (
     <div className="space-y-6">
-      <Results rows={rows} />
+      <Results rows={rows} single={!!partner} />
 
       {rows.map((r) => r.simulationId && (
         <CltProposalForm key={r.simulationId} simulationId={r.simulationId} bank={r.offer?.bank ?? r.label} phone={phone} />
       ))}
 
       <fieldset className="space-y-4">
-        <legend className={labelClass}>Simular nos bancos com margem aprovada</legend>
+        <legend className={labelClass}>{partner ? "Simular" : "Simular nos bancos com margem aprovada"}</legend>
         <div className="flex flex-wrap gap-x-6 gap-y-2">
           {([["disbursed_amount", "Valor desejado"], ["installment_value", "Valor da parcela"]] as const).map(([m, label]) => (
             <label key={m} className="flex min-h-11 cursor-pointer items-center gap-2">
@@ -213,16 +218,18 @@ export function AllPartners() {
           <div>
             <label htmlFor="installments" className={labelClass}>Prazo (parcelas)</label>
             <input id="installments" inputMode="numeric" className={inputClass} aria-describedby="installments-hint"
+              aria-invalid={installments !== "" && !termOk}
               value={installments} onChange={(e) => setInstallments(onlyDigits(e.target.value).slice(0, 3))} />
           </div>
         </div>
         <p id="installments-hint" className="text-sm text-muted">
-          Banco que não oferecer esse prazo aparece como não aprovado, com os prazos que aceita.
+          {caps ? `Este banco aceita de ${caps.min_installments} a ${caps.max_installments} parcelas; o prazo exato depende da tabela.`
+            : "Banco que não oferecer esse prazo aparece como não aprovado, com os prazos que aceita."}
         </p>
       </fieldset>
 
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Button onClick={simulate} disabled={simulating || !canSimulate}>{simulating ? "Simulando…" : "Simular em todos"}</Button>
+        <Button onClick={simulate} disabled={simulating || !canSimulate}>{simulating ? "Simulando…" : partner ? "Simular" : "Simular em todos"}</Button>
         <Button variant="secondary" onClick={reset}>Nova consulta</Button>
       </div>
     </div>

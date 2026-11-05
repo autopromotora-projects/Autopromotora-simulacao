@@ -16,6 +16,7 @@ export const partnerSchema = z.object({
     min_installments: z.number().int(),
     max_installments: z.number().int(),
     proposal: z.boolean().optional(),  // CLT: aceita digitação da proposta
+    consult_fields: z.array(z.string()).optional(),  // CLT: dados do cliente que a consulta usa (ausente = todos)
   }),
 });
 
