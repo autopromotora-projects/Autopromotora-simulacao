@@ -120,7 +120,11 @@ class PrataClient:
         status, body, error = None, None, None
         try:
             with httpx.Client(proxy=self.config.proxy, timeout=self.config.timeout) as http:
-                response = http.request(method, url, json=json, params=params, headers=headers)
+                try:
+                    response = http.request(method, url, json=json, params=params, headers=headers)
+                except httpx.ProxyError:
+                    # O proxy falhou antes de chegar à Prata (ex.: nó rotativo fora do ar): repetir é seguro.
+                    response = http.request(method, url, json=json, params=params, headers=headers)
             status, body = response.status_code, _json(response)
             if response.is_success:
                 return body

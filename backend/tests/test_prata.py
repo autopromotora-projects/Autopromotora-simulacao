@@ -191,3 +191,11 @@ def test_validation_errors_are_joined():
         "document": ["O campo CPF é obrigatório."], "amount": ["O campo Valor Liberado é obrigatório."]}}})
     assert err.code == ErrorCode.INVALID_REQUEST
     assert err.message == "O campo CPF é obrigatório. O campo Valor Liberado é obrigatório."
+
+
+def test_retries_once_on_proxy_error(respx_mock):
+    import httpx
+    route = respx_mock.get(f"{API}/users/me")
+    route.side_effect = [httpx.ProxyError("500 Internal Server Error"), httpx.Response(200, json={"data": {"id": 1}})]
+    assert PrataClient(CONFIG)._send("clt.me", "GET", "/users/me") == {"data": {"id": 1}}
+    assert route.call_count == 2

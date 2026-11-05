@@ -18,6 +18,7 @@ x-backend: &backend
     V8_WEBHOOK_SECRET: ${V8_WEBHOOK_SECRET:?defina V8_WEBHOOK_SECRET}
     V8_AUTH_URL: ${V8_AUTH_URL:-https://api.v8digital.com/oauth/token}
     V8_API_BASE_URL: ${V8_API_BASE_URL:-https://bff.v8sistema.com}
+    PRATA_PROXY_URL: ${PRATA_PROXY_URL:-}  # proxy de saída: o Cloudflare da Prata barra o IP do servidor
 
 services:
   postgres:
