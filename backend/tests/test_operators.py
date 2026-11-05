@@ -40,6 +40,7 @@ def test_connect_bank_saves_encrypted_login(api, v8_fake):
     assert "segredo-v8" not in PartnerCredential.objects.get(partner="v8").secret
     assert api.get("/api/auth/me/").json()["partners"][0]["connected"] is True
     assert [p["slug"] for p in api.get("/api/partners/?product=clt").json()] == ["v8"]
+    assert api.post("/api/auth/partners/v8/test/", content_type="application/json").status_code == 200
 
 
 def test_me_and_bank_login_require_operator(client):

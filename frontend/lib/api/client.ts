@@ -41,6 +41,7 @@ export const api = {
   logout: () => request(ok, "auth/logout", {}),
   me: () => request(meSchema, "auth/me"),
   connectPartner: (slug: string, data: Record<string, string>) => request(ok, `auth/partners/${slug}`, data),
+  testPartner: (slug: string) => request(ok, `auth/partners/${slug}/test`, {}),
   listPartners: (product = "clt") => request(z.array(partnerSchema), `partners?product=${product}`),
   createConsult: (data: {
     partner: string;

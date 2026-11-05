@@ -96,3 +96,11 @@ def partner_login(request, slug):
     partner.login(login_, senha, **data.validated_data)
     operators.save_credential(operator_id, slug, {"login": login_, "senha": senha, "extras": data.validated_data})
     return Response({})
+
+
+@api_view(["POST"])
+def partner_login_test(request, slug):
+    """Entra no banco com o login salvo, para a tela mostrar bloqueio ou senha trocada antes da consulta."""
+    _operator_id()
+    registry.saved_login(registry.get_partner(slug))
+    return Response({})

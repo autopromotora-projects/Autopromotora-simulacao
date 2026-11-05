@@ -9,7 +9,7 @@ const ALLOWED: [string, RegExp][] = [
   ["GET", /^partners$/],
   ["POST", /^auth\/(login|logout)$/],
   ["GET", /^auth\/me$/],
-  ["POST", /^auth\/partners\/[a-z0-9-]+$/],
+  ["POST", /^auth\/partners\/[a-z0-9-]+(\/test)?$/],
   ["POST", /^clt\/consults$/],
   ["GET", new RegExp(`^clt/consults/${UUID}$`)],
   ["GET", /^clt\/fee-tables$/],

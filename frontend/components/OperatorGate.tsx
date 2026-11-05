@@ -108,24 +108,40 @@ function BankForm({ bank, onSaved }: { bank: Bank; onSaved: () => void }) {
 /** Um login por banco; o operador pode pular qualquer um (banco sem login fica fora das consultas). */
 function BanksStep({ me, onChange, onDone }: { me: Me; onChange: () => void; onDone: () => void }) {
   const [open, setOpen] = useState<string | null>(null);
+  // Login salvo pode parar de funcionar (senha trocada, IP bloqueado): testa ao abrir a tela, antes da consulta.
+  // Chave: slug; valor: null testando, "" ok, texto = erro do banco.
+  const [check, setCheck] = useState<Record<string, string | null>>(
+    () => Object.fromEntries(me.partners.filter((b) => b.connected).map((b) => [b.slug, null])));
+  useEffect(() => {
+    for (const b of me.partners.filter((x) => x.connected)) {
+      api.testPartner(b.slug).then(() => "", (e) => asApiError(e).message)
+        .then((r) => setCheck((c) => ({ ...c, [b.slug]: r })));
+    }
+  }, []);  // eslint-disable-line react-hooks/exhaustive-deps -- só ao abrir; salvar um login já testa no banco
   return (
     <div className="space-y-6">
       <p className="text-muted">
         Entre nos bancos em que você opera. Os logins ficam salvos para o seu CPF; banco sem login fica de fora das consultas.
       </p>
       <ul className="divide-y divide-line rounded-md border border-line">
-        {me.partners.map((b) => (
+        {me.partners.map((b) => {
+          const c = check[b.slug];
+          const [text, tone] = !b.connected ? ["Sem login", "text-muted"] : c === null ? ["Testando login…", "text-muted"]
+            : c ? ["Login com erro", "text-alert"] : ["Conectado", "text-note"];
+          return (
           <li key={b.slug} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
             <span className="font-medium">{b.name}</span>
             <span className="flex items-center gap-3">
-              <span className={`text-sm ${b.connected ? "text-note" : "text-muted"}`}>{b.connected ? "Conectado" : "Sem login"}</span>
+              <span role="status" className={`text-sm ${tone}`}>{text}</span>
               <Button variant="secondary" aria-expanded={open === b.slug} onClick={() => setOpen(open === b.slug ? null : b.slug)}>
                 {open === b.slug ? "Fechar" : b.connected ? "Trocar login" : "Entrar"}
               </Button>
             </span>
-            {open === b.slug && <BankForm bank={b} onSaved={() => { setOpen(null); onChange(); }} />}
+            {b.connected && c && <p role="alert" className="w-full text-sm text-alert">{c}</p>}
+            {open === b.slug && <BankForm bank={b} onSaved={() => { setOpen(null); setCheck((x) => ({ ...x, [b.slug]: "" })); onChange(); }} />}
           </li>
-        ))}
+          );
+        })}
       </ul>
       <Button onClick={onDone} className="w-full sm:w-auto">
         {me.partners.every((b) => b.connected) ? "Continuar" : "Continuar sem os bancos sem login"}
