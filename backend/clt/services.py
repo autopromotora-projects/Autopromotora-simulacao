@@ -66,13 +66,16 @@ def create_consult(partner: str, request: ConsultRequest) -> MarginConsult:
             consult = MarginConsult.objects.create(**key)
     except IntegrityError:  # corrida: outra requisição criou a pendente ao mesmo tempo
         return MarginConsult.objects.get(**key, status=MarginConsult.Status.PENDING)
+    message = ""
     try:
         result = adapter.start_consult(request)
     except PartnerError as exc:
         logger.warning("Falha ao iniciar consulta de margem %s: %s", consult.pk, exc.original)
         result = ConsultResult(BalanceStatus.FAIL, "", error_code=exc.code)
+        message = exc.message  # pt-BR pronta para exibir: diz o que corrigir (ex.: validação do parceiro)
     MarginConsult.objects.filter(pk=consult.pk).update(external_id=result.external_id)
-    apply_consult_result(consult, result)
+    if apply_consult_result(consult, result) and message:
+        MarginConsult.objects.filter(pk=consult.pk).update(error_message=message)
     consult.refresh_from_db()
     return consult
 
@@ -108,7 +111,10 @@ def refresh_consult(consult: MarginConsult) -> MarginConsult:
         if exc.code == ErrorCode.PARTNER_UNAVAILABLE:  # instabilidade: tenta de novo na próxima leitura
             logger.warning("Falha ao acompanhar consulta de margem %s: %s", consult.pk, exc.original)
             return consult
-        result = ConsultResult(BalanceStatus.FAIL, consult.external_id, error_code=exc.code)
+        if apply_consult_result(consult, ConsultResult(BalanceStatus.FAIL, consult.external_id, error_code=exc.code)):
+            MarginConsult.objects.filter(pk=consult.pk).update(error_message=exc.message)
+        consult.refresh_from_db()
+        return consult
     if result.status == BalanceStatus.PENDING:
         MarginConsult.objects.filter(pk=consult.pk).update(action_url=result.action_url or "")
     else:

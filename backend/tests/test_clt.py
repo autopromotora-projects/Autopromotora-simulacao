@@ -275,3 +275,16 @@ def test_webhook_before_consult_is_saved_is_retried(client, v8_secret, django_ca
     assert process_webhook(str(webhook.pk)) == "processed"
     consult.refresh_from_db()
     assert consult.status == "success"
+
+
+def test_consult_start_error_keeps_partner_message(api, monkeypatch, v8_fake):
+    """A mensagem pt-BR do PartnerError (ex.: validação da Lotus) chega ao operador, não a genérica."""
+    from integrations.base.errors import ErrorCode, PartnerError
+    from integrations.v8.fake import FakeV8CltAdapter
+
+    def fail(self, request):
+        raise PartnerError(ErrorCode.INVALID_REQUEST, original="HTTP 400", message="name precisa conter nome e sobrenome")
+    monkeypatch.setattr(FakeV8CltAdapter, "start_consult", fail)
+    detail = create(api).json()
+    assert api.get(f"/api/clt/consults/{detail['id']}/").json()["error"] == {
+        "code": "INVALID_REQUEST", "message": "name precisa conter nome e sobrenome"}

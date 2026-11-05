@@ -59,6 +59,14 @@ class LotusCltAdapter(CltAdapter):
             "name": request.name, "cpf": request.cpf, "phone": f"{request.phone.area_code}{request.phone.number}",
             "birthDate": request.birth_date.isoformat(),
         }) or {}
+        # A doc mostra {"proposalId"}, mas a API de produção responde {"results": [{"success", "proposal": {...}}]}.
+        if results := value.get("results"):
+            first = results[0] if isinstance(results, list) and results else {}
+            if not first.get("success"):
+                message = first.get("message")
+                raise PartnerError(ErrorCode.INVALID_REQUEST, original=f"proposta recusada: {value!r}",
+                                   message=message if isinstance(message, str) and message else None)
+            value = first.get("proposal") or {}
         if not value.get("proposalId"):
             raise PartnerError(ErrorCode.UNKNOWN, original=f"proposta sem id: {value!r}")
         return ConsultResult(BalanceStatus.PENDING, value["proposalId"])

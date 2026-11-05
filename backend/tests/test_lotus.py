@@ -61,7 +61,9 @@ class LotusHarness:
         if outcome == "unavailable":
             create.respond(503, json={"message": "Service Unavailable", "statusCode": 503})
             return
-        create.respond(202, json={"status": "PENDING_PARTNER_INTEGRATION", "proposalId": PID})
+        # Formato da API de produção (a doc mostra só {"status", "proposalId"}).
+        create.respond(202, json={"results": [{"success": True, "cltFlowId": "f1", "proposal": {
+            "status": "PENDING_PARTNER_INTEGRATION", "proposalId": PID}}]})
         self.mock.get(DETAILS).respond(json=details("CREDIT_ANALYSIS_REPROVED") if outcome == "fail"
                                        else details("CREDIT_ANALYSIS_APPROVED", 500000))
         self.arrange_catalog()
@@ -164,3 +166,18 @@ def test_validation_message_is_shown(respx_mock):
     with pytest.raises(PartnerError) as exc:
         LotusCltAdapter(LotusClient(CONFIG)).start_consult(consult_request(CPFS["success"], None))
     assert exc.value.code == ErrorCode.INVALID_REQUEST and exc.value.message == "name precisa conter nome e sobrenome"
+
+
+@pytest.mark.parametrize("body,code", [
+    ({"status": "PENDING_PARTNER_INTEGRATION", "proposalId": "p-doc"}, None),  # formato da documentação
+    ({"results": [{"success": False, "message": "CPF com proposta em andamento"}]}, ErrorCode.INVALID_REQUEST),
+])
+def test_proposal_lead_response_shapes(respx_mock, body, code):
+    respx_mock.post(f"{API}/proposal-lead").respond(202, json=body)
+    adapter = LotusCltAdapter(LotusClient(CONFIG))
+    if code is None:
+        assert adapter.start_consult(consult_request(CPFS["success"], None)).external_id == "p-doc"
+        return
+    with pytest.raises(PartnerError) as exc:
+        adapter.start_consult(consult_request(CPFS["success"], None))
+    assert exc.value.code == code and exc.value.message == "CPF com proposta em andamento"
