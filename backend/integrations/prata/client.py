@@ -4,6 +4,7 @@ Mesmo desenho da Lotus: login() troca e-mail/senha pelo token (POST /users/login
 de sessão opaco. Erros vêm como {"error": {"message": str, "errors": {...}}}.
 """
 
+import re
 import time
 from dataclasses import dataclass
 from decimal import Decimal
@@ -74,11 +75,15 @@ class PrataClient:
         try:
             body = self._send("auth.login", "POST", "/users/login", {"email": email, "password": password})
         except PartnerError as exc:
-            if (exc.original or "").startswith("HTTP 403"):
-                # Senha errada é 401 com JSON; 403 vem do Cloudflare da Prata bloqueando o IP do servidor.
-                raise PartnerError(ErrorCode.PARTNER_AUTH_ERROR, original=exc.original,
+            original = exc.original or ""
+            if original.startswith("HTTP 403"):
+                # 403 em HTML é o Cloudflare barrando o IP; 403 em JSON é a Prata (ex.: antifraude pendente).
+                cloudflare = any(s in original.lower() for s in ("cloudflare", "just a moment", "<html"))
+                prata_msg = re.sub(r"<[^>]+>", " ", original.removeprefix("HTTP 403:")).split()
+                raise PartnerError(ErrorCode.PARTNER_AUTH_ERROR, original=original,
                                    message="O Banco Prata bloqueou o acesso a partir deste servidor (HTTP 403). "
-                                           "Peça à Prata a liberação do IP.") from exc
+                                           "Peça à Prata a liberação do IP." if cloudflare or not prata_msg
+                                   else " ".join(prata_msg)) from exc
             if exc.code in (ErrorCode.INVALID_REQUEST, ErrorCode.PARTNER_AUTH_ERROR):
                 raise PartnerError(ErrorCode.PARTNER_AUTH_ERROR, original=exc.original,
                                    message="E-mail ou senha do Banco Prata inválidos.") from exc
