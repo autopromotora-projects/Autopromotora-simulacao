@@ -44,9 +44,6 @@ Há duas camadas, ambas por header:
 | `X-Operator-Session` | em toda rota exceto `POST /auth/login/` | token devolvido por `POST /auth/login/`. Vale **12 h** (cache Redis). Ausente/expirado → `401 NOT_LOGGED_IN` |
 | `X-Correlation-ID` | opcional | id de rastreio; se omitido, o backend gera um. Sempre devolvido no header da resposta e gravado nos logs (`IntegrationLog`) |
 
-> Rotas de parceiros **sem login** (ex.: Presença) funcionam sem sessão nas rotas `/clt/*`, mas
-> `GET /partners/` e `GET /auth/me/` exigem sessão. Na prática, sempre faça login primeiro.
-
 ### Chave de API do integrador
 
 Cada integrador recebe a própria chave, gerada no servidor do backend:
@@ -535,7 +532,7 @@ Habilitados por `ENABLED_PARTNERS` no `.env` do backend. Confira sempre `GET /pa
 | Slug | Nome | Login (`login` / `senha` + extras) | Providers | Modo | Prazos | Proposta | `consult_fields` |
 |---|---|---|---|---|---|---|---|
 | `v8` | V8 Digital | E-mail / Senha + `client_id` | `qi` (QI Tech) | webhook | 6–24 | não | — |
-| `presenca` | Presença Bank | sem login | — | sync | 6–36 | não | — |
+| `presenca` | Presença Bank | Login / Senha | — | sync | 6–36 | não | — |
 | `c6` | C6 Bank | Usuário / Senha + `typist_code`, `certificate_cpf` | — | polling | 1–48 | **sim** | name, birth_date, phone |
 | `prata` | Banco Prata | E-mail / Senha | — | polling | 12–28 | não | — |
 | `lotus` | Lotus Mais | E-mail / Senha | — | polling | 1–48 | não | name, birth_date, phone |

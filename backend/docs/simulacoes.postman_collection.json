@@ -388,7 +388,7 @@
           ]
         },
         {
-          "name": "Salvar login — genérico (prata/lotus/hubcredito)",
+          "name": "Salvar login — genérico (presenca/prata/lotus/hubcredito)",
           "request": {
             "method": "POST",
             "header": [
