@@ -1,0 +1,931 @@
+{
+  "info": {
+    "name": "Simulações — API de integração (CLT)",
+    "_postman_id": "6b1f7a52-4c1e-4d7a-9a0e-3c2d1b0a9f87",
+    "description": "API do backend de simulação de Crédito Privado CLT multi-parceiro.\n\nDocumentação completa: `backend/docs/API.md`.\n\n**Como usar**\n1. Preencha as variáveis da collection (`baseUrl`, `apiKey`, `operatorCpf`, `operatorPassword`, `partner`, `provider`, `clientCpf`).\n2. Rode *Operador > Login do operador* (salva `session`).\n3. Siga a pasta *CLT* na ordem: consulta → status (repita até sair de `pending`) → tabelas → simulação → proposta.\n\nOs scripts de teste salvam `session`, `consultId`, `feeTableId` e `simulationId` automaticamente.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "X-Internal-Api-Key"
+      },
+      {
+        "key": "value",
+        "value": "{{apiKey}}"
+      },
+      {
+        "key": "in",
+        "value": "header"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.collectionVariables.get(\"session\") && !pm.request.url.toString().includes(\"auth/login\")) {",
+          "  console.warn(\"Sem sessão: execute \\\"Operador > Login do operador\\\" primeiro.\");",
+          "}",
+          "pm.request.headers.upsert({ key: \"X-Operator-Session\", value: pm.collectionVariables.get(\"session\") || \"\" });",
+          "pm.request.headers.upsert({ key: \"X-Correlation-ID\", value: pm.variables.replaceIn(\"{{$guid}}\") });"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000/api",
+      "description": "Backend direto, com /api (sem barra final)"
+    },
+    {
+      "key": "apiKey",
+      "value": "",
+      "description": "INTERNAL_API_KEY do backend"
+    },
+    {
+      "key": "operatorCpf",
+      "value": "",
+      "description": "CPF do operador"
+    },
+    {
+      "key": "operatorPassword",
+      "value": "",
+      "description": "Senha do operador"
+    },
+    {
+      "key": "session",
+      "value": "",
+      "description": "Preenchida pelo login"
+    },
+    {
+      "key": "partner",
+      "value": "v8",
+      "description": "v8, presenca, c6, prata, lotus, unno, hubcredito"
+    },
+    {
+      "key": "provider",
+      "value": "qi",
+      "description": "Só para parceiros com providers (V8: qi). Deixe vazio nos demais"
+    },
+    {
+      "key": "clientCpf",
+      "value": "529.982.247-25",
+      "description": "CPF do cliente"
+    },
+    {
+      "key": "consultId",
+      "value": ""
+    },
+    {
+      "key": "feeTableId",
+      "value": ""
+    },
+    {
+      "key": "simulationId",
+      "value": ""
+    },
+    {
+      "key": "webhookBaseUrl",
+      "value": "http://localhost:8000",
+      "description": "Host do backend, sem /api"
+    },
+    {
+      "key": "webhookSecret",
+      "value": "",
+      "description": "V8_WEBHOOK_SECRET"
+    }
+  ],
+  "item": [
+    {
+      "name": "Operador",
+      "item": [
+        {
+          "name": "Login do operador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login",
+                ""
+              ]
+            },
+            "description": "Entra com CPF + senha e devolve o token de sessão (12 h). Primeiro acesso: `create: true` (senha ≥ 8). Salva `session` na variável de collection.",
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "X-Internal-Api-Key"
+                },
+                {
+                  "key": "value",
+                  "value": "{{apiKey}}"
+                },
+                {
+                  "key": "in",
+                  "value": "header"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cpf\": \"{{operatorCpf}}\",\n  \"password\": \"{{operatorPassword}}\",\n  \"create\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"session\", pm.response.json().session);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Operador atual (me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me",
+                ""
+              ]
+            },
+            "description": "Operador da sessão e bancos com login (`login_fields`, `connected`)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout",
+                ""
+              ]
+            },
+            "description": "Invalida a sessão atual.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"session\", \"\");"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Logins nos bancos",
+      "item": [
+        {
+          "name": "Salvar login — V8",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/partners/v8/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "partners",
+                "v8",
+                ""
+              ]
+            },
+            "description": "Testa e salva (criptografado) o login do operador na V8.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"operador@empresa.com\",\n  \"senha\": \"senha\",\n  \"client_id\": \"client-id\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Salvar login — C6",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/partners/c6/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "partners",
+                "c6",
+                ""
+              ]
+            },
+            "description": "C6 exige `typist_code` (código do digitador) e `certificate_cpf`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"usuario\",\n  \"senha\": \"senha\",\n  \"typist_code\": \"000000\",\n  \"certificate_cpf\": \"00000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Salvar login — Unno",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/partners/unno/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "partners",
+                "unno",
+                ""
+              ]
+            },
+            "description": "Unno: Client ID / Client Secret + CPF do operador no Unno.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"client-id\",\n  \"senha\": \"client-secret\",\n  \"operator_cpf\": \"00000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Salvar login — genérico (prata/lotus/hubcredito)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/partners/{{partner}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "partners",
+                "{{partner}}",
+                ""
+              ]
+            },
+            "description": "Parceiros sem campos extras. Ajuste a variável `partner`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"operador@empresa.com\",\n  \"senha\": \"senha\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Testar login salvo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/partners/{{partner}}/test/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "partners",
+                "{{partner}}",
+                "test",
+                ""
+              ]
+            },
+            "description": "Entra no banco com o login salvo; detecta senha trocada/bloqueio. 502 PARTNER_AUTH_ERROR se recusado ou ausente.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CLT",
+      "item": [
+        {
+          "name": "Listar parceiros",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/partners/?product=clt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "partners",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "product",
+                  "value": "clt"
+                }
+              ]
+            },
+            "description": "Parceiros utilizáveis pelo operador e suas capabilities (`providers`, `balance_mode`, `consult_fields`, `proposal`...)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar consulta de margem",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clt/consults/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clt",
+                "consults",
+                ""
+              ]
+            },
+            "description": "Gera o termo, registra o aceite e inicia a consulta. 202 `{id, status}`. Deduplica consultas `pending`. `provider`: envie `null`/remova se o parceiro não tiver providers. Campos do cliente obrigatórios conforme `consult_fields`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"partner\": \"{{partner}}\",\n  \"provider\": \"{{provider}}\",\n  \"cpf\": \"{{clientCpf}}\",\n  \"name\": \"Maria da Silva\",\n  \"gender\": \"female\",\n  \"birth_date\": \"1990-05-20\",\n  \"email\": \"maria@example.com\",\n  \"phone\": \"(11) 98765-4321\",\n  \"device\": {\n    \"os\": \"Android 14\",\n    \"model\": \"Galaxy S23\",\n    \"name\": \"Chrome\",\n    \"type\": \"mobile\"\n  },\n  \"consent_accepted\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+                  "pm.collectionVariables.set(\"consultId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar status da consulta",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clt/consults/{{consultId}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clt",
+                "consults",
+                "{{consultId}}",
+                ""
+              ]
+            },
+            "description": "Faça polling a cada 2–3 s até `status` ≠ `pending`. Em `pending`, `action_url` é o link que o cliente deve abrir."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.test(\"status válido\", () => pm.expect([\"pending\",\"success\",\"fail\"]).to.include(c.status));",
+                  "if (c.status === \"fail\") console.log(\"Falha:\", c.error);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar tabelas de juros",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clt/fee-tables/?partner={{partner}}&provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clt",
+                "fee-tables",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "partner",
+                  "value": "{{partner}}"
+                },
+                {
+                  "key": "provider",
+                  "value": "{{provider}}"
+                }
+              ]
+            },
+            "description": "Tabelas do parceiro. Salva a tabela padrão (ou a primeira) em `feeTableId`. Remova `provider` se o parceiro não tiver."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json();",
+                  "const pick = t.find(x => x.is_default) || t[0];",
+                  "if (pick) pm.collectionVariables.set(\"feeTableId\", pick.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Simular — por valor desejado",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clt/simulations/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clt",
+                "simulations",
+                ""
+              ]
+            },
+            "description": "Exige consulta `success`. Informe exatamente um entre `disbursed_amount` e `installment_value`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consult_id\": \"{{consultId}}\",\n  \"fee_table_id\": \"{{feeTableId}}\",\n  \"installments\": 24,\n  \"disbursed_amount\": \"5000.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"simulationId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Simular — por valor da parcela",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clt/simulations/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clt",
+                "simulations",
+                ""
+              ]
+            },
+            "description": "Mesma rota, pelo valor da parcela.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"consult_id\": \"{{consultId}}\",\n  \"fee_table_id\": \"{{feeTableId}}\",\n  \"installments\": 24,\n  \"installment_value\": \"250.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"simulationId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Digitar proposta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clt/proposals/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clt",
+                "proposals",
+                ""
+              ]
+            },
+            "description": "Só parceiros com `capabilities.proposal = true` (hoje C6). Uma proposta por simulação (409 PROPOSAL_EXISTS).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_id\": \"{{simulationId}}\",\n  \"phone\": \"11987654321\",\n  \"address\": {\n    \"street\": \"Rua das Flores\",\n    \"number\": \"100\",\n    \"zip_code\": \"01310-100\",\n    \"district\": \"Bela Vista\",\n    \"city\": \"São Paulo\",\n    \"state\": \"SP\"\n  },\n  \"bank_account\": {\n    \"account_type\": \"checking\",\n    \"bank\": \"341\",\n    \"branch\": \"1234\",\n    \"branch_digit\": \"\",\n    \"account\": \"56789\",\n    \"account_digit\": \"0\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "console.log(\"Proposta nº\", pm.response.json().number);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Webhooks",
+      "item": [
+        {
+          "name": "Webhook de parceiro (simulação de entrega)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{webhookBaseUrl}}/webhooks/v8/clt-consult/{{webhookSecret}}/",
+              "host": [
+                "{{webhookBaseUrl}}"
+              ],
+              "path": [
+                "webhooks",
+                "v8",
+                "clt-consult",
+                "{{webhookSecret}}",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Rota chamada pelos parceiros. Sem API key. Segredo/evento/parceiro inválido → 404; caso contrário 200 imediato e processamento assíncrono (Celery)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Exemplos de erro",
+      "item": [
+        {
+          "name": "Erro — sem API key (401 UNAUTHORIZED)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/partners/?product=clt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "partners",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "product",
+                  "value": "clt"
+                }
+              ]
+            },
+            "description": "Demonstra o formato de erro sem `X-Internal-Api-Key`.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Erro — CPF inválido (400 INVALID_REQUEST)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clt/consults/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clt",
+                "consults",
+                ""
+              ]
+            },
+            "description": "`{\"error\": {\"code\": \"INVALID_REQUEST\", \"message\": \"cpf: CPF inválido.\"}}`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"partner\": \"{{partner}}\",\n  \"cpf\": \"111.111.111-11\",\n  \"device\": {\n    \"os\": \"Android 14\",\n    \"model\": \"Galaxy S23\",\n    \"name\": \"Chrome\",\n    \"type\": \"mobile\"\n  },\n  \"consent_accepted\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

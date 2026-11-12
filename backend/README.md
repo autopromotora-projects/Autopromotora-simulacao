@@ -62,33 +62,8 @@ Rota genérica: `POST /webhooks/<partner>/<event>/<secret>/`
 
 ## API interna
 
-Toda rota exige o header `X-Internal-Api-Key`. Erros sempre vêm no formato
-`{"error": {"code", "message"}}`, com a mensagem em português, pronta para exibir.
-Valores monetários e taxas são strings decimais; taxas estão em **percentual**.
-
-| Método e rota | Corpo / query | Resposta |
-|---|---|---|
-| `GET /api/partners/?product=clt` | | `[{slug, name, providers:[{slug,name}], capabilities:{balance_mode, requires_fee_table, min_installments, max_installments, proposal}}]` |
-| `POST /api/clt/consults/` | `{partner, provider?, cpf, name, gender:"male"\|"female", birth_date, email, phone, device:{os, model, name, type:"mobile"\|"desktop"\|"tablet"}, consent_accepted:true}` | `202 {id, status}`. Gera o termo, registra o aceite e inicia a consulta de margem. Deduplica `pending` (as com mais de 15 min são encerradas como `PARTNER_UNAVAILABLE`) |
-| `GET /api/clt/consults/{id}/` | | `{id, partner, provider, cpf_masked, status, available_margin, limits:{installments_min, installments_max, value_min, value_max}\|null, error}` |
-| `GET /api/clt/fee-tables/?partner=&provider=` | | `[{id, label, monthly_rate, annual_rate, is_default, installment_options:[int]}]` |
-| `POST /api/clt/simulations/` | `{consult_id, fee_table_id, installments, disbursed_amount?, installment_value?}` (exatamente um dos dois valores) | `201 {id, partner, provider, installments, first_due_date, installment_value, disbursed_amount, operation_amount, issue_amount, iof, cet, monthly_rate}` |
-
-`phone` é DDD + número (com ou sem máscara). O prazo precisa estar em `installment_options` da tabela e na
-faixa `limits` do cliente. Nome, e-mail e telefone vão só para o parceiro; não são gravados.
-
-Códigos de erro:
-
-| Código | HTTP | Quando |
-|---|---|---|
-| `INVALID_REQUEST` | 400 | CPF inválido, provider inválido, nº de parcelas fora de min/max, tabela inválida |
-| `PARTNER_NOT_AVAILABLE` | 400 | parceiro inexistente/desabilitado para o produto |
-| `UNAUTHORIZED` | 401 | header `X-Internal-Api-Key` ausente/errado |
-| `NOT_FOUND` | 404 | id inexistente |
-| `CONSULT_NOT_READY` | 409 | simulação com consulta de margem que não está `success` |
-| `CLIENT_NOT_AUTHORIZED`, `INSUFFICIENT_BALANCE`, `CREDIT_REJECTED` | 422 | negados pelo parceiro (também aparecem em `error` da consulta) |
-| `PARTNER_AUTH_ERROR`, `UNKNOWN` | 502 | credenciais do parceiro / erro não mapeado |
-| `PARTNER_UNAVAILABLE` | 503 | timeout, 5xx, 429 |
+Referência completa (endpoints, campos, exemplos, erros, parceiros): [docs/API.md](docs/API.md).
+Collection Postman: [docs/simulacoes.postman_collection.json](docs/simulacoes.postman_collection.json).
 
 ## Arquitetura
 
