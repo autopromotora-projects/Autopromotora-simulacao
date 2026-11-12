@@ -49,11 +49,11 @@ def _validate_consult_fields(caps: PartnerCapabilities, request: ConsultRequest)
         raise AppError(f"Informe {', '.join(missing)} do cliente.", code="INVALID_REQUEST", http_status=400)
 
 
-def create_consult(partner: str, request: ConsultRequest) -> MarginConsult:
+def create_consult(operator_id: int, partner: str, request: ConsultRequest) -> MarginConsult:
     adapter = _adapter(partner)
     _validate_provider(adapter.capabilities, request.provider)
     _validate_consult_fields(adapter.capabilities, request)
-    key = {"partner": partner, "provider": request.provider, "cpf": request.cpf}
+    key = {"operator_id": operator_id, "partner": partner, "provider": request.provider, "cpf": request.cpf}
     MarginConsult.objects.filter(**key, status=MarginConsult.Status.PENDING,
                                  created_at__lt=timezone.now() - PENDING_TTL).update(
         status=MarginConsult.Status.FAIL, error_code=ErrorCode.PARTNER_UNAVAILABLE.value,

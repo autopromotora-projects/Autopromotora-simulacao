@@ -79,3 +79,10 @@ def test_integration_log_is_masked():
     assert stored.request_body == {"documentNumber": "529.***.***-25", "password": "***"}
     assert stored.response_body == {"access_token": "***"}
     assert stored.correlation_id
+
+
+def test_swagger_and_schema_are_public(client):
+    assert client.get("/api/docs/").status_code == 200
+    schema = client.get("/api/schema/?format=json").json()
+    assert "/api/clt/consults/" in schema["paths"]
+    assert schema["paths"]["/api/auth/login/"]["post"]["security"] == [{"ApiKey": []}]

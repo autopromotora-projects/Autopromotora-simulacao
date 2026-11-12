@@ -29,7 +29,8 @@ Todas estão em `.env.example`. Segredos ficam **somente** no `.env`.
 | Variável | Uso |
 |---|---|
 | `DATABASE_URL`, `REDIS_URL` | Postgres e Redis (cache do token + broker do Celery) |
-| `INTERNAL_API_KEY` | exigida no header `X-Internal-Api-Key` em toda rota `/api/` |
+| `INTERNAL_API_KEY` | chave do frontend no header `X-Internal-Api-Key`. Integradores terceiros recebem chaves próprias: `manage.py api_clients create <nome>` (ver [docs/API.md](docs/API.md#chave-de-api-do-integrador)) |
+| `API_CLIENT_RATE` | limite por chave de integrador (padrão `120/min`; aceita `/s`, `/min`, `/h`, `/day`) |
 | `CREDENTIALS_KEY` | chave Fernet que criptografa os logins dos operadores nos bancos (`core/operators.py`); trocá-la invalida os logins salvos |
 | `ENABLED_PARTNERS` | parceiros habilitados, separados por vírgula (`v8`) |
 | `V8_*` | opções da V8, com prefixo por parceiro (`V8_AUTH_URL`, `V8_API_BASE_URL`, `V8_WEBHOOK_SECRET`, …). As credenciais não ficam no `.env`: são as de cada operador (ver `CREDENTIALS_KEY`); os comandos `partner_check_auth`/`partner_register_webhooks` pedem no terminal |
@@ -64,6 +65,7 @@ Rota genérica: `POST /webhooks/<partner>/<event>/<secret>/`
 
 Referência completa (endpoints, campos, exemplos, erros, parceiros): [docs/API.md](docs/API.md).
 Collection Postman: [docs/simulacoes.postman_collection.json](docs/simulacoes.postman_collection.json).
+Swagger UI: `/api/docs/` (schema OpenAPI em `/api/schema/`).
 
 ## Arquitetura
 

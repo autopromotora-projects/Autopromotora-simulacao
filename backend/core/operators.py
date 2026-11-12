@@ -13,6 +13,7 @@ from django.contrib.auth.hashers import check_password, make_password
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
 
+from core.correlation import get_partner_session
 from core.cpf import is_valid_cpf, normalize_cpf
 from core.errors import AppError
 
@@ -59,6 +60,13 @@ def partner_session(operator_id: int) -> str:
 def operator_id_of(session: str) -> int | None:
     value = session.removeprefix("op:")
     return int(value) if session.startswith("op:") and value.isdigit() else None
+
+
+def current_id() -> int:
+    """Operador da requisição atual (header X-Operator-Session, resolvido no middleware)."""
+    if operator_id := operator_id_of(get_partner_session()):
+        return operator_id
+    raise NotLoggedIn()
 
 
 def login(cpf: str, password: str, create: bool = False) -> str:

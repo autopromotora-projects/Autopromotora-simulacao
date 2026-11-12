@@ -184,3 +184,28 @@ def test_api_flow_with_fake(api, settings, presenca_fake, connect):
                         content_type="application/json")
     assert response.status_code == 201, response.json()
     assert response.json()["installment_value"] == "300.00"
+
+
+def test_consult_is_visible_only_to_its_operator(api, settings, presenca_fake, connect):
+    from django.contrib.auth.hashers import make_password
+
+    from core import operators
+    from core.models import Operator
+
+    settings.ENABLED_PARTNERS = ["v8", "presenca"]
+    connect("presenca", "u", "x")
+    body = {"partner": "presenca", "cpf": CPF, "name": "Fulano de Tal", "gender": "female", "birth_date": "1990-01-31",
+            "email": "f@example.com", "phone": "(11) 98765-4321", "consent_accepted": True,
+            "device": {"os": "Linux", "model": "Chrome", "name": "navegador", "type": "desktop"}}
+    mine = api.post("/api/clt/consults/", body, content_type="application/json").json()["id"]
+
+    other = Operator.objects.create(cpf=make_cpf("111444777"), password=make_password("x"))
+    operators.save_credential(other.pk, "presenca", {"login": "u2", "senha": "x", "extras": {}})
+    cache.set("operator:auth:tok-op2", other.pk, None)
+    as_other = {"HTTP_X_OPERATOR_SESSION": "tok-op2"}
+    assert api.get(f"/api/clt/consults/{mine}/", **as_other).status_code == 404
+    assert api.post("/api/clt/simulations/", {"consult_id": mine, "fee_table_id": "t", "installments": 12,
+                                              "installment_value": "300.00"},
+                    content_type="application/json", **as_other).status_code == 404
+    theirs = api.post("/api/clt/consults/", body, content_type="application/json", **as_other).json()["id"]
+    assert theirs != mine  # consulta do mesmo CPF não é compartilhada entre operadores

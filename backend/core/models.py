@@ -83,3 +83,15 @@ class PartnerCredential(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["operator", "partner"], name="uniq_partner_credential"),
         ]
+
+
+class ApiClient(models.Model):
+    """Integrador terceiro. Só o SHA-256 da chave fica no banco; a chave aparece uma vez, na criação."""
+
+    name = models.CharField(max_length=100, unique=True)
+    key_hash = models.CharField(max_length=64, unique=True)
+    active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name

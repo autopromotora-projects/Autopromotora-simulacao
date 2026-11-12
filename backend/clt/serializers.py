@@ -119,3 +119,64 @@ def simulation_data(s) -> dict:
                   "monthly_rate"):
         data[field] = _str(getattr(s, field))
     return data
+
+
+# --- Respostas (só para o OpenAPI; as views montam os dicts em consult_data/simulation_data) ---
+
+class ConsultCreatedSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    status = serializers.ChoiceField(["pending", "success", "fail"])
+
+
+class LimitsSerializer(serializers.Serializer):
+    installments_min = serializers.IntegerField(allow_null=True)
+    installments_max = serializers.IntegerField(allow_null=True)
+    value_min = serializers.DecimalField(14, 2, allow_null=True)
+    value_max = serializers.DecimalField(14, 2, allow_null=True)
+
+
+class ConsultErrorSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    message = serializers.CharField()
+
+
+class ConsultSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    partner = serializers.CharField()
+    provider = serializers.CharField(allow_null=True)
+    cpf_masked = serializers.CharField()
+    status = serializers.ChoiceField(["pending", "success", "fail"])
+    available_margin = serializers.DecimalField(14, 2, allow_null=True)
+    limits = LimitsSerializer(allow_null=True)
+    action_url = serializers.URLField(allow_null=True, help_text="Pendente: link que o cliente precisa abrir.")
+    error = ConsultErrorSerializer(allow_null=True)
+
+
+class FeeTableSerializer(serializers.Serializer):
+    id = serializers.CharField()
+    label = serializers.CharField()
+    monthly_rate = serializers.DecimalField(12, 6, allow_null=True, help_text="% a.m.")
+    annual_rate = serializers.DecimalField(12, 6, allow_null=True, help_text="% a.a.")
+    is_default = serializers.BooleanField()
+    installment_options = serializers.ListField(child=serializers.IntegerField(), help_text="Vazio = sem restrição.")
+
+
+class SimulationSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    partner = serializers.CharField()
+    provider = serializers.CharField(allow_null=True)
+    installments = serializers.IntegerField(allow_null=True)
+    first_due_date = serializers.DateField(allow_null=True)
+    bank = serializers.CharField(allow_null=True, help_text="Banco da oferta em parceiros agregadores.")
+    installment_value = serializers.DecimalField(14, 2, allow_null=True)
+    disbursed_amount = serializers.DecimalField(14, 2, allow_null=True, help_text="Valor líquido ao cliente.")
+    operation_amount = serializers.DecimalField(14, 2, allow_null=True)
+    issue_amount = serializers.DecimalField(14, 2, allow_null=True)
+    iof = serializers.DecimalField(14, 2, allow_null=True)
+    cet = serializers.DecimalField(12, 6, allow_null=True, help_text="% a.m.")
+    monthly_rate = serializers.DecimalField(12, 6, allow_null=True, help_text="% a.m.")
+
+
+class ProposalCreatedSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    number = serializers.CharField(help_text="Número da proposta no parceiro.")

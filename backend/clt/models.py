@@ -15,6 +15,8 @@ class MarginConsult(models.Model):
         FAIL = "fail", "Falha"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    # Dono da consulta: só ele a lê, simula e digita proposta (null só em consultas anteriores a esta regra).
+    operator = models.ForeignKey("core.Operator", null=True, on_delete=models.PROTECT, related_name="consults")
     partner = models.CharField(max_length=32)
     provider = models.CharField(max_length=32, null=True, blank=True)
     cpf = models.CharField(max_length=11, db_index=True)
@@ -32,7 +34,7 @@ class MarginConsult(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["partner", "provider", "cpf"], condition=Q(status="pending"),
+                fields=["operator", "partner", "provider", "cpf"], condition=Q(status="pending"),
                 nulls_distinct=False, name="uniq_pending_margin_consult",
             ),
         ]

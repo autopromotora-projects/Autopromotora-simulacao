@@ -3,6 +3,9 @@
 Referência completa da API HTTP do backend Django. A collection Postman equivalente está em
 [`simulacoes.postman_collection.json`](simulacoes.postman_collection.json) (importe no Postman: *File → Import*).
 
+**Swagger UI** interativo em `GET /api/docs/` e schema OpenAPI 3 em `GET /api/schema/` (públicos; para "Try it out",
+clique em *Authorize* e informe `X-Internal-Api-Key` e `X-Operator-Session`). O schema também importa no Postman.
+
 - [Visão geral](#visão-geral)
 - [Autenticação](#autenticação)
 - [Convenções](#convenções)
@@ -37,12 +40,34 @@ Há duas camadas, ambas por header:
 
 | Header | Obrigatório | Descrição |
 |---|---|---|
-| `X-Internal-Api-Key` | **sempre**, em toda rota `/api/` | valor de `INTERNAL_API_KEY` do `.env` do backend. Comparação em tempo constante. Ausente ou errado → `401 UNAUTHORIZED` |
+| `X-Internal-Api-Key` | **sempre**, em toda rota `/api/` | chave do integrador (`sk_...`, ver abaixo). Ausente, errada ou revogada → `401 UNAUTHORIZED` |
 | `X-Operator-Session` | em toda rota exceto `POST /auth/login/` | token devolvido por `POST /auth/login/`. Vale **12 h** (cache Redis). Ausente/expirado → `401 NOT_LOGGED_IN` |
 | `X-Correlation-ID` | opcional | id de rastreio; se omitido, o backend gera um. Sempre devolvido no header da resposta e gravado nos logs (`IntegrationLog`) |
 
 > Rotas de parceiros **sem login** (ex.: Presença) funcionam sem sessão nas rotas `/clt/*`, mas
 > `GET /partners/` e `GET /auth/me/` exigem sessão. Na prática, sempre faça login primeiro.
+
+### Chave de API do integrador
+
+Cada integrador recebe a própria chave, gerada no servidor do backend:
+
+```bash
+python manage.py api_clients create <nome>   # mostra a chave UMA vez; guarde e envie ao integrador por canal seguro
+python manage.py api_clients list            # nome, ativo/revogado, data de criação
+python manage.py api_clients rotate <nome>   # gera chave nova; a anterior para na hora
+python manage.py api_clients revoke <nome>   # desativa a chave
+```
+
+Em produção: `docker compose exec backend python manage.py api_clients create <nome>` (ou o console do container
+no Portainer). Só o SHA-256 da chave fica no banco: chave perdida não se recupera, gere outra com `rotate`.
+A `INTERNAL_API_KEY` do `.env` é a do frontend (BFF) e não deve ser entregue a terceiros.
+
+**Limite de requisições**: cada chave de integrador pode fazer `API_CLIENT_RATE` requisições (padrão **120 por
+minuto**, janela deslizante). Acima disso, a resposta é `429 RATE_LIMITED`, com o header `Retry-After` (segundos).
+Para consultas de margem, faça polling a cada 2–3 s: assim cabem várias consultas em paralelo.
+
+O integrador também precisa de um **operador** (`POST /auth/login/` com `create: true`) e de salvar nele os
+próprios logins nos bancos (`POST /auth/partners/{slug}/`).
 
 Os logins dos operadores nos bancos são salvos criptografados (Fernet, `CREDENTIALS_KEY`). O backend entra no banco
 automaticamente com o login salvo no primeiro uso e quando o token do banco expira (um retry).
@@ -56,6 +81,8 @@ automaticamente com o login salvo no primeiro uso e quando o token do banco expi
   (`cpf_masked`, ex.: `"123.***.***-09"`).
 - **Celular**: DDD + número, 10 ou 11 dígitos, com ou sem máscara (`"(11) 98765-4321"` ou `"11987654321"`).
 - **IDs** de consulta, simulação e proposta são UUID. `fee_table_id` é string opaca do parceiro.
+- **Isolamento**: consultas, simulações e propostas pertencem ao operador que as criou. Outro operador recebe
+  `404 NOT_FOUND` mesmo conhecendo o id, e a deduplicação de consultas `pending` é por operador.
 - **LGPD**: nome, e-mail, telefone, endereço e conta bancária vão só ao parceiro; não são gravados.
 
 ## Fluxo completo
@@ -254,7 +281,7 @@ Gera o termo de autorização, registra o aceite e inicia a consulta de margem d
 { "id": "3f1c2a9e-7b1d-4c55-9a43-2e0b8a1f6d10", "status": "pending" }
 ```
 
-- **Deduplicação**: se já existe consulta `pending` para o mesmo `partner` + `provider` + CPF, devolve **a mesma**.
+- **Deduplicação**: se o mesmo operador já tem consulta `pending` para o mesmo `partner` + `provider` + CPF, devolve **a mesma**.
 - Falha do parceiro ao iniciar **não** vira erro HTTP: a consulta volta `202` com `status: "fail"` e o motivo em
   `GET /consults/{id}/` → `error`.
 - Erros HTTP só para validação: `INVALID_REQUEST` 400 (CPF inválido, provider inválido/ausente, campo de
@@ -494,10 +521,11 @@ Erros de validação de campo vêm como `"<campo>: <mensagem>"` (só o primeiro 
 | `CREDIT_REJECTED` | 422 | reprovado na análise de crédito |
 | `PARTNER_AUTH_ERROR` | 502 | login do operador no banco recusado, expirado ou ausente |
 | `UNKNOWN` | 502 / 500 | erro não mapeado do parceiro / erro interno |
+| `RATE_LIMITED` | 429 | limite de requisições da chave excedido; aguarde `Retry-After` segundos |
 | `PARTNER_UNAVAILABLE` | 503 | parceiro fora do ar, timeout, 5xx ou 429 — tente de novo em alguns minutos |
 | `BACKEND_UNAVAILABLE` | 502 | (só no BFF) backend inacessível |
 
-**Retry**: seguro em `PARTNER_UNAVAILABLE` e `BACKEND_UNAVAILABLE`. `POST /consults/` é deduplicado; `POST /proposals/`
+**Retry**: seguro em `RATE_LIMITED` (após `Retry-After`), `PARTNER_UNAVAILABLE` e `BACKEND_UNAVAILABLE`. `POST /consults/` é deduplicado; `POST /proposals/`
 é protegido por `PROPOSAL_EXISTS`. Em `PARTNER_AUTH_ERROR`, o operador precisa salvar o login de novo.
 
 ## Parceiros disponíveis

@@ -16,6 +16,7 @@ INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.staticfiles",
     "rest_framework",
+    "drf_spectacular",
     "core",
     "clt",
 ]
@@ -72,6 +73,32 @@ REST_FRAMEWORK = {
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "EXCEPTION_HANDLER": "core.api.exceptions.api_exception_handler",
     "UNAUTHENTICATED_USER": None,
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_THROTTLE_CLASSES": ["core.api.auth.ApiClientRateThrottle"],
+    # Por chave de integrador terceiro (formato do DRF: "120/min", "5000/day"); a contagem fica no Redis.
+    "DEFAULT_THROTTLE_RATES": {"api_client": env("API_CLIENT_RATE", default="120/min")},
+}
+
+# OpenAPI em /api/schema/ e Swagger UI em /api/docs/ (públicos: o schema não tem segredos; as rotas exigem a key).
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Simulações — API de integração",
+    "DESCRIPTION": (
+        "Crédito Privado CLT multi-parceiro. Referência completa em backend/docs/API.md.\n\n"
+        "Clique em **Authorize**: `X-Internal-Api-Key` (chave do integrador) em toda rota e `X-Operator-Session` (token de "
+        "POST /api/auth/login/) em todas exceto o login. Valores e taxas são strings decimais; taxas em %. "
+        "Erros: `{\"error\": {\"code\", \"message\"}}`."
+    ),
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SERVE_PERMISSIONS": ["rest_framework.permissions.AllowAny"],
+    "SCHEMA_PATH_PREFIX": r"/api",
+    "COMPONENT_SPLIT_REQUEST": True,
+    "APPEND_COMPONENTS": {"securitySchemes": {
+        "ApiKey": {"type": "apiKey", "in": "header", "name": "X-Internal-Api-Key"},
+        "OperatorSession": {"type": "apiKey", "in": "header", "name": "X-Operator-Session"},
+    }},
+    "SECURITY": [{"ApiKey": [], "OperatorSession": []}],
+    "SWAGGER_UI_SETTINGS": {"persistAuthorization": True},
 }
 
 # --- Celery ------------------------------------------------------------------

@@ -1,25 +1,42 @@
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import serializers
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 from core import operators
-from core.correlation import get_partner_session
+from core.api.exceptions import errors
 from core.masking import mask_cpf
 from core.models import Operator
 from integrations.base import registry
 
 
-def _operator_id() -> int:
-    if operator_id := operators.operator_id_of(get_partner_session()):
-        return operator_id
-    raise operators.NotLoggedIn()
+class PartnerSerializer(serializers.Serializer):
+    slug = serializers.CharField()
+    name = serializers.CharField()
+    providers = inline_serializer("Provider", {"slug": serializers.CharField(), "name": serializers.CharField()},
+                                  many=True)
+    capabilities = inline_serializer("Capabilities", {
+        "balance_mode": serializers.ChoiceField(["sync", "webhook", "polling"]),
+        "requires_fee_table": serializers.BooleanField(),
+        "min_installments": serializers.IntegerField(),
+        "max_installments": serializers.IntegerField(),
+        "proposal": serializers.BooleanField(),
+        "consult_fields": serializers.ListField(child=serializers.ChoiceField(
+            ["name", "gender", "birth_date", "email", "phone"])),
+    })
 
 
+EMPTY = inline_serializer("Empty", {})
+
+
+@extend_schema(tags=["Parceiros"], summary="Parceiros utilizáveis pelo operador",
+               parameters=[OpenApiParameter("product", str, default="clt")],
+               responses={200: PartnerSerializer(many=True), **errors()})
 @api_view(["GET"])
 def partners(request):
     """Parceiros do produto que o operador pode usar: sem login ou com login salvo (os pulados ficam de fora)."""
     product = request.query_params.get("product", "clt")
-    connected = operators.connected(_operator_id())
+    connected = operators.connected(operators.current_id())
     result = []
     for partner in registry.partners_for(product):
         if partner.login and partner.slug not in connected:
@@ -47,6 +64,12 @@ class OperatorLoginSerializer(serializers.Serializer):
     create = serializers.BooleanField(default=False)
 
 
+@extend_schema(tags=["Operador"], summary="Login do operador (CPF + senha)", auth=[{"ApiKey": []}],
+               description="Devolve o token de sessão (12 h) para o header X-Operator-Session. Primeiro acesso: "
+                           "`create: true` (senha ≥ 8). 5 falhas seguidas bloqueiam o CPF por 15 min. "
+                           "Erros: INVALID_REQUEST 400, INVALID_LOGIN 401, OPERATOR_NOT_FOUND 404.",
+               request=OperatorLoginSerializer,
+               responses={200: inline_serializer("Session", {"session": serializers.CharField()}), **errors(400, 404)})
 @api_view(["POST"])
 def login(request):
     data = OperatorLoginSerializer(data=request.data)
@@ -54,16 +77,29 @@ def login(request):
     return Response({"session": operators.login(**data.validated_data)})
 
 
+@extend_schema(tags=["Operador"], summary="Logout", request=None, responses={200: EMPTY, **errors()})
 @api_view(["POST"])
 def logout(request):
     operators.logout(request.headers.get("X-Operator-Session", ""))
     return Response({})
 
 
+@extend_schema(tags=["Operador"], summary="Operador atual e bancos com login", responses={
+    200: inline_serializer("Me", {
+        "cpf_masked": serializers.CharField(),
+        "partners": inline_serializer("PartnerLoginForm", {
+            "slug": serializers.CharField(), "name": serializers.CharField(),
+            "login_labels": inline_serializer("LoginLabels", {"login": serializers.CharField(),
+                                                               "senha": serializers.CharField()}),
+            "login_fields": inline_serializer("LoginField", {"name": serializers.CharField(),
+                                                              "label": serializers.CharField()}, many=True),
+            "connected": serializers.BooleanField(),
+        }, many=True),
+    }), **errors()})
 @api_view(["GET"])
 def me(request):
     """Operador da sessão e os bancos com login, marcando em quais ele já entrou."""
-    operator = Operator.objects.get(pk=_operator_id())
+    operator = Operator.objects.get(pk=operators.current_id())
     connected = operators.connected(operator.pk)
     return Response({
         "cpf_masked": mask_cpf(operator.cpf),
@@ -82,10 +118,16 @@ class PartnerLoginSerializer(serializers.Serializer):
     senha = serializers.CharField(max_length=256, trim_whitespace=False)
 
 
+@extend_schema(tags=["Logins nos bancos"], summary="Testar e salvar o login do operador no banco",
+               description="Além de login/senha, envie os campos extras do banco (`login_fields` de GET /auth/me/): "
+                           "V8 `client_id`; C6 `typist_code`, `certificate_cpf`; Unno `operator_cpf`. "
+                           "Erros: INVALID_REQUEST/PARTNER_NOT_AVAILABLE 400, PARTNER_AUTH_ERROR 502, "
+                           "PARTNER_UNAVAILABLE 503.",
+               request=PartnerLoginSerializer, responses={200: EMPTY, **errors(400, 502, 503)})
 @api_view(["POST"])
 def partner_login(request, slug):
     """Testa o login no banco e, se o banco aceitar, salva (criptografado) para o operador."""
-    operator_id = _operator_id()
+    operator_id = operators.current_id()
     partner = registry.get_partner(slug)
     if partner.login is None:
         raise registry.PartnerNotAvailable()
@@ -98,9 +140,11 @@ def partner_login(request, slug):
     return Response({})
 
 
+@extend_schema(tags=["Logins nos bancos"], summary="Testar o login salvo no banco", request=None,
+               responses={200: EMPTY, **errors(400, 502, 503)})
 @api_view(["POST"])
 def partner_login_test(request, slug):
     """Entra no banco com o login salvo, para a tela mostrar bloqueio ou senha trocada antes da consulta."""
-    _operator_id()
+    operators.current_id()
     registry.saved_login(registry.get_partner(slug))
     return Response({})

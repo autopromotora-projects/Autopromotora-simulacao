@@ -3,13 +3,23 @@
 import logging
 
 from django.http import Http404
-from rest_framework import exceptions, status
+from drf_spectacular.utils import inline_serializer
+from rest_framework import exceptions, serializers, status
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
 from core.errors import AppError
 
 logger = logging.getLogger(__name__)
+
+
+class ErrorSerializer(serializers.Serializer):
+    error = inline_serializer("ErrorDetail", {"code": serializers.CharField(), "message": serializers.CharField()})
+
+
+def errors(*statuses: int) -> dict:
+    """Respostas de erro do OpenAPI; 401 (API key/sessão) e 429 (limite) valem para toda rota."""
+    return {s: ErrorSerializer for s in sorted({401, 429, *statuses})}
 
 
 def error_response(code: str, message: str, http_status: int) -> Response:
@@ -40,6 +50,12 @@ def api_exception_handler(exc, context):
         return error_response("NOT_FOUND", "Recurso não encontrado.", status.HTTP_404_NOT_FOUND)
     if isinstance(exc, exceptions.MethodNotAllowed):
         return error_response("METHOD_NOT_ALLOWED", "Método não permitido.", status.HTTP_405_METHOD_NOT_ALLOWED)
+    if isinstance(exc, exceptions.Throttled):
+        wait = max(1, round(exc.wait or 1))
+        response = error_response("RATE_LIMITED", f"Limite de requisições excedido. Tente de novo em {wait} s.",
+                                  status.HTTP_429_TOO_MANY_REQUESTS)
+        response["Retry-After"] = str(wait)
+        return response
     if isinstance(exc, exceptions.ParseError):
         return error_response("INVALID_REQUEST", "Corpo da requisição inválido.", status.HTTP_400_BAD_REQUEST)
 
